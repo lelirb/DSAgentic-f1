@@ -84,3 +84,12 @@ test("la lista dice que hay componentes pero ninguno se leyó: no se pudo probar
   assert.equal(byId(r, "pick_button").status, "NOT_TESTABLE");
   assert.equal(byId(r, "form_pattern").status, "NOT_TESTABLE");
 });
+
+test("un 'valor' que es texto copiado de la página no cuenta como valor final del token", () => {
+  const tokens = [{ name: "colorBrandBackground", category: "semantic", value: "Copy alias name Hover brand[80] brand[100] Copy alias name Pressed brand[70]" }];
+  const r = resolveToken(tokens[0], tokens);
+  assert.equal(r.resolved, false);
+  assert.equal(r.value, null);
+  const ok = resolveToken({ name: "x", value: "#0f62fe" }, []);
+  assert.equal(ok.resolved, true);
+});

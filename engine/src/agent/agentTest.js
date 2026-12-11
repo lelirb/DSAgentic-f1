@@ -39,6 +39,8 @@ function isConcreteValue(v) {
   const s = String(v).trim();
   if (/^\{.+\}$/.test(s)) return false;
   if (/^var\(/i.test(s)) return false;
+  // Texto suelto copiado de la página (botones, etiquetas) no es un valor de token.
+  if (s.length > 48 || s.split(/\s+/).length > 4) return false;
   return true;
 }
 function refName(v) {

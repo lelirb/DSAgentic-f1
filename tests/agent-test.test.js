@@ -93,3 +93,15 @@ test("un 'valor' que es texto copiado de la página no cuenta como valor final d
   const ok = resolveToken({ name: "x", value: "#0f62fe" }, []);
   assert.equal(ok.resolved, true);
 });
+
+test("si solo se leyó una muestra de la lista, no encontrar el campo de texto es 'no se pudo probar'", () => {
+  const normalized = {
+    components: [{ name: "Badges", source: "https://example.com/badges", usage: { when_to_use: "x" } }],
+    tokens: [], patterns: [], access: {},
+    metadata: { discovery: { method: "sitemap", components_found: 40 }, criteria: {} },
+  };
+  const out = runAgentTest({ normalized });
+  const form = out.tasks.find((t) => t.id === "form_pattern");
+  assert.equal(form.status, "NOT_TESTABLE");
+  assert.equal(form.reason, "INPUT_NOT_IN_SAMPLE");
+});

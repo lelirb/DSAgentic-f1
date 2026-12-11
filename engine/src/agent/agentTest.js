@@ -249,6 +249,9 @@ export function runAgentTest({ normalized, crawlResult = null } = {}) {
       tasks.push(task("form_pattern", "NOT_TESTABLE", { reason: "PATTERNS_NOT_READ" }));
     } else if (listedButUnread || (components.length && !readable.length)) {
       tasks.push(task("form_pattern", "NOT_TESTABLE", { reason: "COMPONENTS_NOT_READ" }));
+    } else if (discovery && Number(discovery.components_found) > readable.length) {
+      // Solo se leyó una muestra de la lista: que el campo de texto no esté en la muestra no prueba que falte.
+      tasks.push(task("form_pattern", "NOT_TESTABLE", { reason: "INPUT_NOT_IN_SAMPLE", detail: { read: readable.length, listed: Number(discovery.components_found) } }));
     } else {
       tasks.push(task("form_pattern", "FAIL", { reason: "NO_FORM_GUIDANCE" }));
     }

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic DS — Agente de prueba</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-900:#0B1220; --ink-800:#12172B; --ink-600:#3B4258;
+    --gray-500:#5B6472; --gray-300:#9AA3B2; --gray-100:#E7EAF0;
+    --paper:#FFFFFF; --paper-tint:#F3F5FA;
+    --indigo-600:#3D5AFE; --indigo-700:#2F46D6; --indigo-100:#E8ECFF; --indigo-050:#F3F5FF;
+    --green-700:#15803D; --green-100:#DCFCE7;
+    --amber-700:#A15C00; --amber-100:#FEF3C7;
+    --red-700:#B91C1C; --red-100:#FEE2E2;
+    --focus-ring:#3D5AFE;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'IBM Plex Sans', system-ui, sans-serif;color:var(--ink-800);background:var(--paper-tint);-webkit-font-smoothing:antialiased;line-height:1.55;}
+  code,pre{font-family:'IBM Plex Mono', ui-monospace, monospace;}
+  a{color:var(--indigo-700);}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px;border-radius:4px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px;}
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,0.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--gray-100);}
+  nav.wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;color:var(--ink-900);text-decoration:none;}
+  .back-link{font-size:14px;font-weight:600;color:var(--indigo-700);text-decoration:none;}
+  .lang-toggle{display:flex;align-items:center;background:var(--gray-100);border-radius:999px;padding:3px;gap:2px;}
+  .lang-toggle button{border:none;background:transparent;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gray-500);}
+  .lang-toggle button[aria-pressed="true"]{background:var(--paper);color:var(--indigo-700);}
+  main{padding:36px 0 96px;}
+  .card{background:var(--paper);border:1px solid var(--gray-100);border-radius:18px;padding:28px 28px 24px;margin-bottom:20px;}
+  .eyebrow{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--indigo-700);margin:0 0 8px;}
+  h1{font-size:26px;line-height:1.25;font-weight:700;color:var(--ink-900);margin:0 0 8px;}
+  h2{font-size:18px;font-weight:600;color:var(--ink-900);margin:0 0 12px;}
+  .lead{font-size:15.5px;color:var(--gray-500);margin:0 0 20px;max-width:68ch;}
+  form.run{display:flex;gap:10px;flex-wrap:wrap;}
+  form.run input{flex:1 1 320px;min-width:0;padding:12px 14px;border:1px solid var(--gray-300);border-radius:10px;font-size:15px;font-family:inherit;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;border:none;}
+  .btn-primary{background:var(--indigo-600);color:#fff;}
+  .btn-primary:hover{background:var(--indigo-700);}
+  .btn-primary:disabled{opacity:.6;cursor:progress;}
+  .btn-ghost{background:var(--indigo-050);color:var(--indigo-700);}
+  .quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--gray-500);}
+  .quick button{border:1px solid var(--gray-100);background:var(--paper);color:var(--indigo-700);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;}
+  .quick button:disabled{opacity:.5;cursor:not-allowed;}
+  .error{color:var(--red-700);background:var(--red-100);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px;}
+  .progress{margin-top:16px;}
+  .bar{height:8px;background:var(--gray-100);border-radius:99px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;background:var(--indigo-600);transition:width .4s;}
+  .pmeta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--gray-500);margin-top:8px;}
+  .verdict-line{font-size:20px;font-weight:600;color:var(--ink-900);margin:0 0 6px;}
+  .verdict-CAN_BUILD{color:var(--green-700);} .verdict-WOULD_GUESS{color:var(--red-700);}
+  .verdict-PARTIAL{color:var(--amber-700);} .verdict-UNVERIFIED{color:var(--gray-500);}
+  .counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;}
+  .chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;}
+  .s-PASS{background:var(--green-100);color:var(--green-700);}
+  .s-PARTIAL{background:var(--amber-100);color:var(--amber-700);}
+  .s-FAIL{background:var(--red-100);color:var(--red-700);}
+  .s-NOT_TESTABLE{background:var(--gray-100);color:var(--ink-600);}
+  ol.tasks{list-style:none;margin:0;padding:0;counter-reset:t;}
+  ol.tasks li{border-top:1px solid var(--gray-100);padding:14px 0;display:grid;grid-template-columns:28px 1fr auto;gap:4px 12px;align-items:start;}
+  ol.tasks li::before{counter-increment:t;content:counter(t);font-weight:600;color:var(--gray-300);font-size:15px;}
+  .t-title{font-weight:600;color:var(--ink-900);font-size:15.5px;}
+  .t-body{grid-column:2 / 4;font-size:14.5px;color:var(--ink-600);}
+  .t-body p{margin:2px 0;}
+  .t-src{font-size:13px;word-break:break-all;}
+  .t-src a{color:var(--gray-500);}
+  pre.snip{background:var(--ink-900);color:#C7D2FE;border-radius:10px;padding:12px 14px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;margin:6px 0 0;}
+  .dims{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0 16px;}
+  .dim{border:1px solid var(--gray-100);border-radius:12px;padding:10px 12px;}
+  .dim b{display:block;font-size:20px;color:var(--ink-900);}
+  .dim span{font-size:13px;color:var(--gray-500);}
+  .score{font-size:44px;font-weight:700;color:var(--ink-900);line-height:1;}
+  .score small{font-size:18px;color:var(--gray-300);font-weight:500;}
+  .note{font-size:14px;color:var(--ink-600);background:var(--indigo-050);border-radius:8px;padding:10px 14px;margin-top:12px;}
+  .muted{color:var(--gray-500);font-size:14px;}
+  @media (max-width:560px){ .back-link{display:none;} .card{padding:22px 18px;} }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#3D5AFE" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 12l10 5 10-5" stroke="#3D5AFE" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      Agentic DS
+    </a>
+    <a href="index.html" class="back-link" data-t="back">← Inicio</a>
+    <div class="lang-toggle" role="group" aria-label="Language selector / Selector de idioma">
+      <button type="button" id="btn-es" aria-pressed="true">ES</button>
+      <button type="button" id="btn-en" aria-pressed="false">EN</button>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <p class="eyebrow" data-t="eyebrow">AGENTE DE PRUEBA</p>
+    <h1 data-t="title">Pon a prueba tu Design System con un agente</h1>
+    <p class="lead" data-t="lead">El agente evalúa el sistema con la rúbrica de Agentic DS y luego intenta un encargo real: armar un formulario de inicio de sesión con un botón principal. Te dice qué pudo hacer y qué no.</p>
+    <form class="run" id="run-form" novalidate>
+      <label for="url" data-t="urlLabel" style="position:absolute;left:-9999px">Dirección del Design System</label>
+      <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="https://…" required>
+      <button class="btn btn-primary" id="run-btn" type="submit" data-t="run">Probar con el agente →</button>
+    </form>
+    <div class="quick"><span data-t="quick">Probar con:</span>
+      <button type="button" data-url="https://carbondesignsystem.com/">Carbon</button>
+      <button type="button" data-url="https://fluent2.microsoft.design/">Fluent 2</button>
+      <button type="button" data-url="https://m3.material.io/">Material 3</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+  <div id="result"></div>
+</main>
+
+<script src="i18n.js"></script>
+<script src="report-texts.js"></script>
+<script>
+(function(){
+  const TXT = {
+    es: {
+      back:"← Inicio", eyebrow:"AGENTE DE PRUEBA", title:"Pon a prueba tu Design System con un agente",
+      lead:"El agente evalúa el sistema con la rúbrica de Agentic DS y luego intenta un encargo real: armar un formulario de inicio de sesión con un botón principal. Te dice qué pudo hacer y qué no.",
+      urlLabel:"Dirección del Design System", run:"Probar con el agente →", quick:"Probar con:",
+      running:"El agente está leyendo el Design System…", elapsed:"Tiempo: {t}", slow:"Este sitio arma su contenido con JavaScript: puede tardar unos 4 minutos. No cierres la página.",
+      step_open:"Abriendo el Design System…", step_read:"Leyendo páginas ({done} de {total})…", step_read_open:"Leyendo páginas ({done})…",
+      step_official:"Leyendo el catálogo de componentes…", step_extract:"Reuniendo lo que encontró…", step_score:"Evaluando con la rúbrica…", step_done:"Listo.",
+      invalid:"Eso no parece una dirección válida. Debe empezar con https://", noAgent:"La evaluación terminó, pero el agente no pudo correr sus pruebas. Prueba de nuevo.",
+      taskHead:"Lo que intentó el agente", rubricHead:"Evaluación con la rúbrica", fullReport:"Ver informe completo →",
+      buildHead:"Lo que alcanzó a armar", buildNone:"No encontró un componente legible para armar el encargo.",
+      summary:"Completó {pass} de {tested} tareas que se pudieron probar.", notTestableCount:"{n} no se pudieron probar porque no se pudo leer donde estaría la información.",
+      status:{ PASS:"Lo logró", PARTIAL:"A medias", FAIL:"No lo logró", NOT_TESTABLE:"No se pudo probar" },
+      verdict:{
+        CAN_BUILD:"Podría armar el formulario sin inventar nada.",
+        PARTIAL:"Podría armar el formulario, pero tendría que suponer algunas partes.",
+        WOULD_GUESS:"Tendría que inventar partes clave para armar el formulario.",
+        UNVERIFIED:"No se pudo comprobar si podría armar el formulario: hay partes clave que no se pudieron leer."
+      },
+      tasks:{
+        entry_point:"Encontrar una puerta de entrada para agentes (llms.txt, AGENTS.md, MCP)",
+        catalog:"Ver la lista de componentes disponibles",
+        pick_button:"Elegir el componente Botón",
+        usage_rules:"Saber cuándo usarlo y cuándo no",
+        configure:"Saber cómo configurarlo (propiedades y variantes)",
+        code_example:"Copiar un ejemplo de código que lo use",
+        accessibility:"Encontrar sus pautas de accesibilidad",
+        color_token:"Aplicar el color de acción con un token y saber su valor final",
+        form_pattern:"Armar el formulario (patrón de formulario o campo de texto)"
+      },
+      reasons:{
+        NO_MANIFEST:"Buscó llms.txt y no existe; tampoco encontró AGENTS.md ni MCP.",
+        PROBE_INCONCLUSIVE:"No pudo confirmar si existe llms.txt (la consulta no respondió con claridad).",
+        NO_LISTING:"No encontró una lista de componentes; solo los que fue hallando en enlaces.",
+        COMPONENTS_UNREADABLE:"Las páginas de componentes no se pudieron leer.",
+        NO_COMPONENTS:"Leyó el sitio y no encontró páginas de componentes.",
+        BUTTON_UNREADABLE:"La página del Botón existe pero no se pudo leer.",
+        BUTTON_NOT_IN_SAMPLE:"El Botón no estaba entre las páginas leídas; siguió con otro componente.",
+        NO_COMPONENT:"No tuvo un componente legible con el cual probar.",
+        NO_WHEN_NOT:"Encontró cuándo usarlo, pero no cuándo no usarlo.",
+        NO_WHEN:"Encontró restricciones, pero no para qué sirve.",
+        NO_USAGE:"La página no dice cuándo usarlo ni cuándo no.",
+        PROPS_WITHOUT_TYPES:"Encontró nombres de propiedades, pero sin tipo ni valores posibles.",
+        VARIANTS_ONLY:"Encontró variantes, pero no la lista de propiedades.",
+        API_IN_EXTERNAL_SOURCE:"Las propiedades estarían en Storybook o en el código, que todavía no se leen.",
+        NO_API:"La documentación leída no trae propiedades ni variantes.",
+        SNIPPET_DOESNT_NAME_COMPONENT:"Encontró código, pero no uno que use este componente.",
+        CODE_IN_EXTERNAL_SOURCE:"Los ejemplos estarían en Storybook o en el código, que todavía no se leen.",
+        NO_CODE:"Las páginas leídas del componente no traen ejemplos de código.",
+        NO_A11Y:"Las páginas leídas del componente no tienen una sección de accesibilidad.",
+        NO_TOKENS:"Leyó las páginas de tokens y no encontró tokens.",
+        TOKENS_UNREADABLE:"Las páginas de tokens no se pudieron leer.",
+        NO_COLOR_TOKENS:"Encontró tokens, pero ninguno de color.",
+        ALIAS_UNRESOLVED:"Encontró el token, pero no pudo seguir su referencia hasta un valor final.",
+        NO_ACTION_COLOR:"Encontró colores, pero ninguno pensado para acciones (primary, action, brand…).",
+        INPUT_WITHOUT_PATTERN:"Encontró un campo de texto, pero no una guía de cómo armar formularios.",
+        PATTERNS_NOT_READ:"No se pudieron leer las páginas de patrones.",
+        NO_FORM_GUIDANCE:"No encontró un patrón de formulario ni un campo de texto."
+      },
+      lbl:{ found:"Encontró:", count:"Componentes:", component:"Componente:", fallback:"Usó:", when:"Cuándo usarlo:", whenNot:"Cuándo no:", props:"Propiedades:", variants:"Variantes:", token:"Token:", value:"Valor final:", chain:"Cadena:", pattern:"Patrón:", source:"Fuente:" },
+      browserNote:"{n} páginas solo se pudieron leer abriendo un navegador. Un agente que no ejecuta JavaScript no las vería.",
+      demoNote:"Resultado de demostración.", score:"Puntaje global", notScored:"sin puntaje"
+    },
+    en: {
+      back:"← Home", eyebrow:"TEST AGENT", title:"Put your Design System to the test with an agent",
+      lead:"The agent evaluates the system with the Agentic DS rubric and then tries a real task: building a sign-in form with a primary button. It tells you what it could and couldn't do.",
+      urlLabel:"Design System address", run:"Test with the agent →", quick:"Try:",
+      running:"The agent is reading the Design System…", elapsed:"Time: {t}", slow:"This site builds its content with JavaScript: it can take about 4 minutes. Don't close this page.",
+      step_open:"Opening the Design System…", step_read:"Reading pages ({done} of {total})…", step_read_open:"Reading pages ({done})…",
+      step_official:"Reading the component catalog…", step_extract:"Gathering what it found…", step_score:"Evaluating with the rubric…", step_done:"Done.",
+      invalid:"That doesn't look like a valid address. It should start with https://", noAgent:"The evaluation finished, but the agent couldn't run its tests. Try again.",
+      taskHead:"What the agent tried", rubricHead:"Rubric evaluation", fullReport:"See full report →",
+      buildHead:"What it managed to put together", buildNone:"It found no readable component to build the task with.",
+      summary:"It completed {pass} of {tested} tasks that could be tested.", notTestableCount:"{n} couldn't be tested because the place where the information would be couldn't be read.",
+      status:{ PASS:"Done", PARTIAL:"Partly", FAIL:"Couldn't", NOT_TESTABLE:"Not testable" },
+      verdict:{
+        CAN_BUILD:"It could build the form without making anything up.",
+        PARTIAL:"It could build the form, but would have to guess some parts.",
+        WOULD_GUESS:"It would have to make up key parts to build the form.",
+        UNVERIFIED:"We couldn't check whether it could build the form: some key parts couldn't be read."
+      },
+      tasks:{
+        entry_point:"Find an entry point for agents (llms.txt, AGENTS.md, MCP)",
+        catalog:"See the list of available components",
+        pick_button:"Pick the Button component",
+        usage_rules:"Know when to use it and when not to",
+        configure:"Know how to configure it (props and variants)",
+        code_example:"Copy a code example that uses it",
+        accessibility:"Find its accessibility guidance",
+        color_token:"Apply the action color with a token and know its final value",
+        form_pattern:"Build the form (form pattern or text field)"
+      },
+      reasons:{
+        NO_MANIFEST:"It looked for llms.txt and it doesn't exist; no AGENTS.md or MCP either.",
+        PROBE_INCONCLUSIVE:"It couldn't confirm whether llms.txt exists (the request gave no clear answer).",
+        NO_LISTING:"No component list found; only the ones it found through links.",
+        COMPONENTS_UNREADABLE:"The component pages couldn't be read.",
+        NO_COMPONENTS:"It read the site and found no component pages.",
+        BUTTON_UNREADABLE:"The Button page exists but couldn't be read.",
+        BUTTON_NOT_IN_SAMPLE:"Button wasn't among the pages read; it went on with another component.",
+        NO_COMPONENT:"It had no readable component to test with.",
+        NO_WHEN_NOT:"It found when to use it, but not when not to.",
+        NO_WHEN:"It found restrictions, but not what it's for.",
+        NO_USAGE:"The page doesn't say when to use it or when not to.",
+        PROPS_WITHOUT_TYPES:"It found prop names, but no types or allowed values.",
+        VARIANTS_ONLY:"It found variants, but not the list of props.",
+        API_IN_EXTERNAL_SOURCE:"Props would be in Storybook or the code, which aren't read yet.",
+        NO_API:"The documentation read has no props or variants.",
+        SNIPPET_DOESNT_NAME_COMPONENT:"It found code, but none that uses this component.",
+        CODE_IN_EXTERNAL_SOURCE:"Examples would be in Storybook or the code, which aren't read yet.",
+        NO_CODE:"The component pages read have no code examples.",
+        NO_A11Y:"The component pages read have no accessibility section.",
+        NO_TOKENS:"It read the token pages and found no tokens.",
+        TOKENS_UNREADABLE:"The token pages couldn't be read.",
+        NO_COLOR_TOKENS:"It found tokens, but no color tokens.",
+        ALIAS_UNRESOLVED:"It found the token but couldn't follow its reference to a final value.",
+        NO_ACTION_COLOR:"It found colors, but none meant for actions (primary, action, brand…).",
+        INPUT_WITHOUT_PATTERN:"It found a text field, but no guidance on building forms.",
+        PATTERNS_NOT_READ:"The pattern pages couldn't be read.",
+        NO_FORM_GUIDANCE:"It found no form pattern and no text field."
+      },
+      lbl:{ found:"Found:", count:"Components:", component:"Component:", fallback:"Used:", when:"When to use:", whenNot:"When not to:", props:"Props:", variants:"Variants:", token:"Token:", value:"Final value:", chain:"Chain:", pattern:"Pattern:", source:"Source:" },
+      browserNote:"{n} pages could only be read by opening a browser. An agent that doesn't run JavaScript wouldn't see them.",
+      demoNote:"Demo result.", score:"Global score", notScored:"not scored"
+    }
+  };
+  const ERR = window.AgenticDSDict || {};
+  const REP = window.AgenticDSReport || {};
+  let lang = 'es';
+  try { lang = localStorage.getItem('agentic-ds-lang') === 'en' ? 'en' : 'es'; } catch {}
+  let last = null;
+
+  const $ = (id) => document.getElementById(id);
+  const T = () => TXT[lang];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const fmt = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : ''));
+  const safeHref = (u) => /^https?:\/\//i.test(String(u || '')) ? String(u) : null;
+
+  function setLang(l){
+    lang = l;
+    document.documentElement.lang = l;
+    try { localStorage.setItem('agentic-ds-lang', l); } catch {}
+    $('btn-es').setAttribute('aria-pressed', String(l === 'es'));
+    $('btn-en').setAttribute('aria-pressed', String(l === 'en'));
+    document.querySelectorAll('[data-t]').forEach((el) => { const v = T()[el.getAttribute('data-t')]; if (typeof v === 'string') el.textContent = v; });
+    if (last) renderResult(last);
+  }
+  $('btn-es').addEventListener('click', () => setLang('es'));
+  $('btn-en').addEventListener('click', () => setLang('en'));
+
+  // ---------- avance ----------
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function newId(){ const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(''); }
+  const prog = { started:0, text:'', pct:0, slow:false, timer:null };
+  function clock(ms){ const s = Math.max(0, Math.round(ms/1000)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+  function paint(){
+    const el = $('status');
+    el.innerHTML = `<div class="progress"><div class="bar"><i style="width:${Math.round(prog.pct*100)}%"></i></div>
+      <div class="pmeta"><span>${esc(prog.text || T().running)}</span><span>${esc(fmt(T().elapsed, { t: clock(Date.now() - prog.started) }))}</span></div>
+      ${prog.slow ? `<p class="muted">${esc(T().slow)}</p>` : ''}</div>`;
+  }
+  function applyEvent(ev){
+    const s = ev && ev.step;
+    if (s === 'open') { prog.text = T().step_open; prog.pct = Math.max(prog.pct, .03); }
+    else if (s === 'read' || s === 'render') {
+      prog.text = ev.total ? fmt(T().step_read, { done: Math.min(ev.done||0, ev.total), total: ev.total }) : fmt(T().step_read_open, { done: ev.done||0 });
+      if (ev.total) prog.pct = Math.max(prog.pct, .08 + .82 * Math.min(1, (ev.done||0) / ev.total));
+    }
+    else if (s === 'js_detected') prog.slow = true;
+    else if (s === 'official') prog.text = T().step_official;
+    else if (s === 'extract') { prog.text = T().step_extract; prog.pct = Math.max(prog.pct, .93); }
+    else if (s === 'score') { prog.text = T().step_score; prog.pct = Math.max(prog.pct, .97); }
+  }
+  function startPolling(pid){
+    const st = { since:0, stop:false };
+    (async () => {
+      while (!st.stop){
+        await sleep(1000);
+        if (st.stop) break;
+        try {
+          const r = await fetch('/api/progress?id=' + pid + '&since=' + st.since, { cache:'no-store' });
+          if (!r.ok) continue;
+          const j = await r.json();
+          (j.events || []).forEach(applyEvent);
+          st.since = j.next || st.since;
+        } catch {}
+      }
+    })();
+    return st;
+  }
+  async function recover(pid, since){
+    const limit = Date.now() + 420000;
+    let cursor = since;
+    while (Date.now() < limit){
+      await sleep(1500);
+      try {
+        const r = await fetch('/api/progress?id=' + pid + '&result=1&since=' + cursor, { cache:'no-store' });
+        if (r.status === 404) return null;
+        if (!r.ok) continue;
+        const j = await r.json();
+        (j.events || []).forEach(applyEvent);
+        cursor = j.next || cursor;
+        if (j.response) return j.response;
+      } catch {}
+    }
+    return null;
+  }
+  function busy(b){
+    $('run-btn').disabled = b; $('url').disabled = b;
+    document.querySelectorAll('.quick button').forEach((x) => x.disabled = b);
+  }
+  function showError(msg){ $('status').innerHTML = `<p class="error">${esc(msg)}</p>`; }
+
+  async function run(url){
+    busy(true);
+    $('result').innerHTML = '';
+    last = null;
+    const pid = newId();
+    Object.assign(prog, { started: Date.now(), text:'', pct:.02, slow:false });
+    paint();
+    prog.timer = setInterval(paint, 500);
+    const polling = startPolling(pid);
+    let ok = false, data = null, lost = false;
+    try {
+      try {
+        const res = await fetch('/api/evaluate', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ url, progress_id: pid }) });
+        try { data = await res.json(); } catch { data = null; }
+        ok = res.ok;
+        if (!res.ok && !(data && data.code)) lost = true;
+      } catch { lost = true; }
+      if (lost){
+        polling.stop = true;
+        const rec = await recover(pid, polling.since);
+        if (rec){ ok = rec.http_status === 200; data = rec.body; }
+      }
+      polling.stop = true;
+      clearInterval(prog.timer);
+      data = data || {};
+      if (!ok){
+        const key = data.code ? 'form.error.' + data.code : null;
+        const d = ERR[lang] || {};
+        showError(key && d[key] !== undefined ? d[key] : (d['form.error.generic'] || 'Error'));
+        return;
+      }
+      $('status').innerHTML = '';
+      if (!data.agent_test){ showError(T().noAgent); }
+      last = { ...data, url, evaluated_at: new Date().toISOString() };
+      renderResult(last);
+      $('result').scrollIntoView({ behavior:'smooth', block:'start' });
+    } catch {
+      clearInterval(prog.timer);
+      showError((ERR[lang] || {})['form.error.generic'] || 'Error');
+    } finally {
+      polling.stop = true;
+      busy(false);
+    }
+  }
+
+  $('run-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = $('url').value.trim();
+    try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; } catch { showError(T().invalid); return; }
+    run(url);
+  });
+  document.querySelectorAll('.quick button').forEach((b) => b.addEventListener('click', () => { $('url').value = b.dataset.url; run(b.dataset.url); }));
+
+  // ---------- resultado ----------
+  function srcLinks(list){
+    const links = (list || []).map(safeHref).filter(Boolean).slice(0, 3);
+    if (!links.length) return '';
+    return `<p class="t-src">${esc(T().lbl.source)} ${links.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`).join(' · ')}</p>`;
+  }
+  function taskDetail(t){
+    const L = T().lbl, d = t.detail || {}, out = [];
+    if (d.found && d.found.length) out.push(`<p>${esc(L.found)} ${esc(d.found.join(', '))}</p>`);
+    if (t.id === 'catalog' && d.count) out.push(`<p>${esc(L.count)} ${esc(d.count)}</p>`);
+    if (t.id === 'pick_button' && d.component) out.push(`<p>${esc(L.component)} ${esc(d.component)}</p>`);
+    if (d.fallback) out.push(`<p>${esc(L.fallback)} ${esc(d.fallback)}</p>`);
+    if (d.when) out.push(`<p><b>${esc(L.when)}</b> ${esc(d.when)}</p>`);
+    if (d.when_not) out.push(`<p><b>${esc(L.whenNot)}</b> ${esc(d.when_not)}</p>`);
+    if (d.props && d.props.length) out.push(`<p>${esc(L.props)} ${d.props.map((p) => `<code>${esc(p.name)}</code>${p.type ? ` (${esc(p.type)})` : ''}${p.values && p.values.length ? `: ${esc(p.values.join(' | '))}` : ''}`).join(', ')}</p>`);
+    if (d.variants && d.variants.length) out.push(`<p>${esc(L.variants)} ${esc(d.variants.join(', '))}</p>`);
+    if (d.snippet) out.push(`<pre class="snip">${esc(d.snippet)}</pre>`);
+    if (d.token) out.push(`<p>${esc(L.token)} <code>${esc(d.token)}</code>${d.value ? ` · ${esc(L.value)} <code>${esc(d.value)}</code>` : ''}</p>`);
+    if (d.chain && d.chain.length > 1) out.push(`<p>${esc(L.chain)} ${esc(d.chain.join(' → '))}</p>`);
+    if (d.pattern) out.push(`<p>${esc(L.pattern)} ${esc(d.pattern)}</p>`);
+    return out.join('');
+  }
+  function renderResult(data){
+    const a = data.agent_test, X = T();
+    let html = '';
+    if (a){
+      const s = a.summary || {};
+      html += `<section class="card" aria-labelledby="ag-h">
+        <p class="eyebrow">${esc(X.eyebrow)}</p>
+        <h2 id="ag-h" class="verdict-line verdict-${esc(a.verdict)}">${esc(X.verdict[a.verdict] || '')}</h2>
+        <p class="muted">${esc(fmt(X.summary, { pass: s.pass || 0, tested: s.tested || 0 }))}${s.not_testable ? ' ' + esc(fmt(X.notTestableCount, { n: s.not_testable })) : ''}</p>
+        <div class="counts">${['PASS','PARTIAL','FAIL','NOT_TESTABLE'].map((k) => `<span class="chip s-${k}">${esc(X.status[k])}: ${s[{PASS:'pass',PARTIAL:'partial',FAIL:'fail',NOT_TESTABLE:'not_testable'}[k]] || 0}</span>`).join('')}</div>
+        ${(a.notes || []).filter((n) => n.code === 'NEEDED_BROWSER').map((n) => `<p class="note">${esc(fmt(X.browserNote, { n: n.count }))}</p>`).join('')}
+        ${data.mode === 'demo' ? `<p class="note">${esc(X.demoNote)}</p>` : ''}
+      </section>
+      <section class="card" aria-labelledby="tk-h"><h2 id="tk-h">${esc(X.taskHead)}</h2><ol class="tasks">
+        ${(a.tasks || []).map((t) => `<li><span class="t-title">${esc(X.tasks[t.id] || t.id)}</span><span class="chip s-${esc(t.status)}">${esc(X.status[t.status] || t.status)}</span>
+          <div class="t-body">${t.reason ? `<p>${esc(X.reasons[t.reason] || '')}</p>` : ''}${taskDetail(t)}${srcLinks(t.sources)}</div></li>`).join('')}
+      </ol></section>
+      <section class="card" aria-labelledby="bd-h"><h2 id="bd-h">${esc(X.buildHead)}</h2>
+        ${a.build ? `<pre class="snip">${esc(JSON.stringify(a.build, null, 2))}</pre>` : `<p class="muted">${esc(X.buildNone)}</p>`}
+      </section>`;
+    }
+    const rep = data.report;
+    if (rep && rep.overview){
+      const R = REP[lang] || {}, ui = R.ui || {}, dims = R.dims || {};
+      const g = rep.overview.global_score, band = rep.overview.readiness_level;
+      html += `<section class="card" aria-labelledby="rb-h"><h2 id="rb-h">${esc(X.rubricHead)}</h2>
+        <p class="score">${g === null || g === undefined ? `<small>${esc(X.notScored)}</small>` : `${esc(g)}<small>/100</small>`} <small>${esc((ui.bandLabel && ui.bandLabel[band]) || band || '')}</small></p>
+        <div class="dims">${['D1','D2','D3','D4','D5','D6'].map((k) => { const d = (rep.dimensions || {})[k] || {}; const sc = typeof d.score === 'number' ? Math.round(d.score) : null;
+          return `<div class="dim"><span>${esc(k)} · ${esc((dims[k] && dims[k].name) || '')}</span><b>${sc === null ? esc(X.notScored) : sc}</b></div>`; }).join('')}</div>
+        <button type="button" class="btn btn-ghost" id="full-report">${esc(X.fullReport)}</button>
+      </section>`;
+    }
+    $('result').innerHTML = html;
+    const fr = $('full-report');
+    if (fr) fr.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem('agentic-ds-last-result', JSON.stringify({ report: data.report, mode: data.mode, sources: data.sources || null, discovery: data.discovery || null, crawl_summary: data.crawl_summary || null, evaluated_at: data.evaluated_at }));
+      } catch {}
+      window.location.href = 'results.html';
+    });
+  }
+
+  setLang(lang);
+})();
+</script>
+<footer id="site-footer"></footer>
+<script src="footer.js"></script>
+</body>
+</html>

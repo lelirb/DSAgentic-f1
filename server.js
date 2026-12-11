@@ -7,6 +7,7 @@ import { evaluate } from "./engine/src/evaluator/index.js";
 import { evaluateUrl } from "./engine/src/pipeline.js";
 import { createRenderer } from "./engine/src/crawler/renderer.js";
 import { validateFeedback, sendFeedbackEmail } from "./feedback.js";
+import { runAgentTest } from "./engine/src/agent/agentTest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -227,7 +228,7 @@ const server = http.createServer(async (req, res) => {
             readFileSync(path.join(__dirname, "engine/fixtures/qa", `fixture_${demo}.json`), "utf-8")
           );
           const report = evaluate(input, { weights, rules });
-          return sendJson(res, 200, { report, mode: "demo" });
+          return sendJson(res, 200, { report, mode: "demo", agent_test: safeAgentTest({ normalized: input }) });
         }
 
         if (url) {
@@ -262,7 +263,7 @@ const server = http.createServer(async (req, res) => {
           try {
             // evaluateUrl runs the SSRF guard (real DNS resolution) internally
             // before ever fetching anything from this URL.
-            const { report, crawlResult, sources } = await evaluateUrl(url, {
+            const { report, normalized, crawlResult, sources } = await evaluateUrl(url, {
               weights,
               rules,
               crawlOptions: {
@@ -289,6 +290,7 @@ const server = http.createServer(async (req, res) => {
               },
               sources: summarizeSources(url, sources),
               discovery: publicDiscovery(crawlResult.discovery),
+              agent_test: safeAgentTest({ normalized, crawlResult }),
             });
           } catch (err) {
             const message = err.message || "";
@@ -326,6 +328,16 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   });
 });
+
+// Agente de prueba: va aparte del informe y nunca rompe la evaluación.
+function safeAgentTest(args) {
+  try {
+    return runAgentTest(args);
+  } catch (err) {
+    console.error("[agent test error]", err);
+    return null;
+  }
+}
 
 // Etapa 1 (transparencia): what was read, what failed, what was skipped.
 // Long lists are capped per status so the response stays small; totals are exact.

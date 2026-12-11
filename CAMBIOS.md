@@ -1,3 +1,19 @@
+# Agente de prueba (2026-12-11)
+
+Página nueva `/agente.html`. A partir de la dirección de un Design System, el
+agente corre la misma evaluación con la rúbrica (sin cambios) y luego intenta un
+encargo: armar un formulario de inicio de sesión con un botón principal. Para
+cada tarea dice si lo logró, a medias, no lo logró o no se pudo probar.
+
+- Motor: `engine/src/agent/agentTest.js`. Trabaja sobre lo que el evaluador ya
+  leyó; no rastrea de nuevo ni usa IA de pago. No toca la rúbrica ni el puntaje
+  (prueba en `tests/agent-test.test.js`).
+- Regla de siempre: lo que no se pudo leer queda como "no se pudo probar", nunca
+  como "no lo logró".
+- `/api/evaluate` agrega `agent_test` a la respuesta (en vivo y en demos). Si el
+  agente fallara, la evaluación sigue igual y `agent_test` va en null.
+- Ninguna página existente cambió; la nueva no está enlazada desde el menú.
+
 # Cambios — revisión previa a la primera prueba en vivo (2026-09-10)
 
 Todas las correcciones tienen prueba de regresión en `tests/fixes.test.js`

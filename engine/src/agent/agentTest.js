@@ -83,6 +83,9 @@ export function runAgentTest({ normalized, crawlResult = null } = {}) {
   const externalCode = officials.some((o) => ["storybook", "repository", "package"].includes(o.kind));
   const pages = crawlResult ? crawlResult.pages || [] : null;
   const readable = components.filter(isReadable);
+  // La lista del sitio (llms.txt, sitemap, menú) dice que hay componentes, pero
+  // ninguna de sus páginas quedó leída: no hay base para decir que no existen.
+  const listedButUnread = !readable.length && Boolean(discovery && Number(discovery.components_found) > 0);
   const tasks = [];
 
   // 1. Encontrar una puerta de entrada para agentes (llms.txt, AGENTS.md, MCP…).
@@ -134,8 +137,10 @@ export function runAgentTest({ normalized, crawlResult = null } = {}) {
     } else if (readable.length) {
       chosen = readable[0];
       tasks.push(task("pick_button", "PARTIAL", { reason: "BUTTON_NOT_IN_SAMPLE", detail: { fallback: chosen.name }, sources: [chosen.source] }));
+    } else if (components.length || listedButUnread) {
+      tasks.push(task("pick_button", "NOT_TESTABLE", { reason: components.length ? "COMPONENTS_UNREADABLE" : "COMPONENTS_NOT_READ", detail: { listed: discovery ? discovery.components_found : null } }));
     } else {
-      tasks.push(task("pick_button", components.length ? "NOT_TESTABLE" : "FAIL", { reason: components.length ? "COMPONENTS_UNREADABLE" : "NO_COMPONENTS" }));
+      tasks.push(task("pick_button", "FAIL", { reason: "NO_COMPONENTS" }));
     }
   }
   const componentTask = (id, fn) => {
@@ -240,6 +245,8 @@ export function runAgentTest({ normalized, crawlResult = null } = {}) {
       tasks.push(task("form_pattern", "PARTIAL", { reason: "INPUT_WITHOUT_PATTERN", detail: { component: input.name }, sources: [input.source] }));
     } else if (crit("D5.documented_patterns")) {
       tasks.push(task("form_pattern", "NOT_TESTABLE", { reason: "PATTERNS_NOT_READ" }));
+    } else if (listedButUnread || (components.length && !readable.length)) {
+      tasks.push(task("form_pattern", "NOT_TESTABLE", { reason: "COMPONENTS_NOT_READ" }));
     } else {
       tasks.push(task("form_pattern", "FAIL", { reason: "NO_FORM_GUIDANCE" }));
     }

@@ -73,3 +73,14 @@ test("el agente no modifica los datos ni el puntaje de la rúbrica", () => {
     assert.equal(JSON.stringify(evaluate(n, { weights, rules })), before, f);
   }
 });
+
+test("la lista dice que hay componentes pero ninguno se leyó: no se pudo probar, nunca FAIL", () => {
+  const n = load("good");
+  n.components = [];
+  n.patterns = [];
+  n.metadata = { ...(n.metadata || {}), discovery: { method: "llms.txt", components_found: 7, probed: { llms_txt: "FOUND" } } };
+  const r = runAgentTest({ normalized: n });
+  assert.equal(byId(r, "catalog").status, "PASS");
+  assert.equal(byId(r, "pick_button").status, "NOT_TESTABLE");
+  assert.equal(byId(r, "form_pattern").status, "NOT_TESTABLE");
+});

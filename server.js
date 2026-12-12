@@ -8,6 +8,7 @@ import { evaluateUrl } from "./engine/src/pipeline.js";
 import { createRenderer } from "./engine/src/crawler/renderer.js";
 import { validateFeedback, sendFeedbackEmail } from "./feedback.js";
 import { runAgentTest } from "./engine/src/agent/agentTest.js";
+import { createAiBuilder } from "./engine/src/agent/aiBuilder.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -56,6 +57,10 @@ let activeEvaluations = 0;
 // un Chromium instalado, `available` es false y todo sigue como antes.
 // BROWSER_RENDERING=0 lo apaga sin tocar código.
 const renderer = process.env.BROWSER_RENDERING === "0" ? null : createRenderer();
+
+// Agente con IA (aparte del informe). Sin ANTHROPIC_API_KEY responde "no disponible".
+const aiBuilder = createAiBuilder({ renderer });
+const AI_TICKET_RE = /^[a-f0-9]{36}$/;
 // 45 s de rastreo + 195 s = 4 minutos para los sitios que necesitan navegador.
 // Con 100 s (2,5 min en total) Material 3 leía unas 15 páginas de las ~36 de su
 // muestra y no llegaba a los tokens. Es una prueba: se ajusta con RENDER_EXTRA_MS.
@@ -200,6 +205,10 @@ const server = http.createServer(async (req, res) => {
     return handleFeedback(req, res);
   }
 
+  if (typeof req.url === "string" && (req.url === "/api/ai-build" || req.url.startsWith("/api/ai-build?"))) {
+    return handleAiBuild(req, res);
+  }
+
   if (req.method === "POST" && req.url === "/api/evaluate") {
     // The API only ever receives {"url": "..."} or {"demo": "..."}. Without a cap,
     // any client could stream an arbitrarily large body into memory.
@@ -228,7 +237,11 @@ const server = http.createServer(async (req, res) => {
             readFileSync(path.join(__dirname, "engine/fixtures/qa", `fixture_${demo}.json`), "utf-8")
           );
           const report = evaluate(input, { weights, rules });
-          return sendJson(res, 200, { report, mode: "demo", agent_test: safeAgentTest({ normalized: input }) });
+          return sendJson(res, 200, {
+            report, mode: "demo",
+            agent_test: safeAgentTest({ normalized: input }),
+            ai_build: safeAiOffer({ report, demo: true }),
+          });
         }
 
         if (url) {
@@ -291,6 +304,7 @@ const server = http.createServer(async (req, res) => {
               sources: summarizeSources(url, sources),
               discovery: publicDiscovery(crawlResult.discovery),
               agent_test: safeAgentTest({ normalized, crawlResult }),
+              ai_build: safeAiOffer({ report, entryUrl: url, crawlResult, sources }),
             });
           } catch (err) {
             const message = err.message || "";
@@ -337,6 +351,53 @@ function safeAgentTest(args) {
     console.error("[agent test error]", err);
     return null;
   }
+}
+
+function safeAiOffer(args) {
+  try {
+    return aiBuilder.offer(args);
+  } catch (err) {
+    console.error("[ai-agent offer error]", err && err.message);
+    return { eligible: false, reason: "ERROR", configured: false, ticket: null };
+  }
+}
+
+// POST {ticket, lang} empieza la corrida (si los topes lo permiten); GET ?ticket=
+// devuelve cómo va. La respuesta nunca incluye la clave ni el texto enviado a la IA.
+function handleAiBuild(req, res) {
+  if (req.method === "GET") {
+    let q;
+    try { q = new URL(req.url, "http://localhost").searchParams; } catch { return sendJson(res, 400, { code: "BAD_REQUEST" }); }
+    const ticket = q.get("ticket") || "";
+    if (!AI_TICKET_RE.test(ticket)) return sendJson(res, 400, { code: "BAD_REQUEST" });
+    return sendJson(res, 200, aiBuilder.status(ticket));
+  }
+  if (req.method !== "POST") return sendJson(res, 405, { code: "BAD_REQUEST" });
+  let body = "";
+  let tooLarge = false;
+  req.on("data", (chunk) => {
+    if (tooLarge) return;
+    body += chunk;
+    if (body.length > MAX_API_BODY_BYTES) {
+      tooLarge = true;
+      sendJson(res, 413, { code: "BAD_REQUEST" });
+      req.destroy();
+    }
+  });
+  req.on("end", () => {
+    if (tooLarge) return;
+    let parsed;
+    try { parsed = JSON.parse(body || "{}"); } catch { return sendJson(res, 400, { code: "BAD_REQUEST" }); }
+    const ticket = typeof parsed.ticket === "string" ? parsed.ticket : "";
+    if (!AI_TICKET_RE.test(ticket)) return sendJson(res, 400, { code: "BAD_REQUEST" });
+    const lang = parsed.lang === "en" ? "en" : "es";
+    try {
+      return sendJson(res, 200, aiBuilder.start(ticket, { ip: clientIp(req), lang }));
+    } catch (err) {
+      console.error("[ai-agent start error]", err && err.message);
+      return sendJson(res, 200, { status: "ERROR" });
+    }
+  });
 }
 
 // Etapa 1 (transparencia): what was read, what failed, what was skipped.

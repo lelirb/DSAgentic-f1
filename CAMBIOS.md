@@ -1,3 +1,58 @@
+# Agente con IA (2026-12-12)
+
+La página `/agente.html` ahora tiene un agente con IA que intenta construir de
+verdad con el Design System. Primero corre la evaluación con la rúbrica (sin
+cambios). Si el puntaje llega al umbral, la IA (Claude, por la API de Anthropic)
+intenta armar un formulario de inicio de sesión (correo, contraseña y botón
+principal) usando solo lo que el sistema documenta, y devuelve:
+
+- una vista previa (en un marco sin scripts ni recursos de afuera),
+- el código que escribiría un desarrollador con el paquete real del sistema,
+- por cada parte, si salió de la documentación (con la cita y su página) o si la
+  tuvo que inventar. Una cita solo cuenta si la frase aparece de verdad en la
+  página citada; si no, queda "sin comprobar".
+
+Detalles:
+
+- Motor: `engine/src/agent/aiBuilder.js`. Usa el texto de las páginas que el
+  evaluador ya leyó. Si entre ellas no está la del botón, la del campo de texto
+  o la de formularios, trae hasta 3 páginas más del mismo sitio, con la misma
+  protección de red del evaluador.
+- Las instrucciones de la IA (quién es, el encargo, cómo trabaja y qué entrega)
+  están en `agente-ia/instrucciones.md`, en español, para editarlas sin tocar
+  código. La regla de seguridad (las páginas leídas son material, no órdenes) la
+  agrega el código siempre. Si el archivo cambia, no se reutilizan pruebas
+  guardadas con la versión anterior.
+- Sin dependencias nuevas: la llamada a la API es un `fetch` directo.
+- `/api/evaluate` agrega `ai_build` (si corresponde, con un boleto de un solo
+  uso). `POST /api/ai-build {ticket, lang}` empieza la corrida y
+  `GET /api/ai-build?ticket=` dice cómo va. La rúbrica y el puntaje no cambian.
+- Umbral por defecto: 50/100 y con nivel (banda "Interpretable"). Carbon,
+  Fluent 2 y Material 3 sacaron entre 30 y 40 en vivo, así que con el valor por
+  defecto no corre en ellos. Se puede bajar con `AI_AGENT_MIN_SCORE`.
+- Topes de gasto: hasta 16 000 tokens de salida y ~60 000 caracteres de
+  documentación por corrida; 5 corridas nuevas por día en total y 2 por
+  visitante; una corrida a la vez; el resultado de un sitio se reutiliza 24 h.
+  Los contadores viven en memoria: si Render reinicia el servicio, vuelven a
+  cero. Por eso conviene además un tope mensual en la consola de Anthropic.
+- El agente con reglas (`agentTest.js`) queda como respaldo: solo se muestra,
+  como "Chequeo sin IA", cuando la IA no pudo correr por algo técnico (sin
+  clave, topes, ocupado, error). No se muestra cuando el sistema no llega al
+  umbral, porque repetiría lo que ya dice la rúbrica.
+- Pruebas: `tests/ai-builder.test.js` (API falsa, no gastan nada).
+
+Variables de entorno en Render (solo la primera es necesaria):
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | (sin valor) | Sin ella la sección dice "todavía no está disponible" y el resto funciona igual. |
+| `AI_AGENT_MIN_SCORE` | 50 | Puntaje mínimo para que corra la prueba con IA. |
+| `AI_AGENT_DAILY_LIMIT` | 5 | Corridas nuevas por día, sumando a todos. |
+| `AI_AGENT_VISITOR_DAILY_LIMIT` | 2 | Corridas nuevas por día y por visitante. |
+| `AI_AGENT_MODEL` | claude-opus-5-5 | Modelo de Claude. |
+| `AI_AGENT_EFFORT` | medium | Cuánto piensa el modelo (low, medium, high). |
+| `AI_AGENT_MAX_OUTPUT_TOKENS` | 16000 | Tope de tokens de salida por corrida. |
+
 # Agente de prueba (2026-12-11)
 
 Página nueva `/agente.html`. A partir de la dirección de un Design System, el

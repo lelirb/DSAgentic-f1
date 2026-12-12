@@ -79,6 +79,23 @@
   .score small{font-size:18px;color:var(--gray-300);font-weight:500;}
   .note{font-size:14px;color:var(--ink-600);background:var(--indigo-050);border-radius:8px;padding:10px 14px;margin-top:12px;}
   .muted{color:var(--gray-500);font-size:14px;}
+  .ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .ai-badge{font-size:12px;font-weight:700;letter-spacing:.03em;background:var(--ink-900);color:#C7D2FE;padding:3px 9px;border-radius:99px;}
+  .o-built{color:var(--green-700);} .o-partial{color:var(--amber-700);} .o-could_not_build{color:var(--red-700);}
+  .p-documented{background:var(--green-100);color:var(--green-700);}
+  .p-invented{background:var(--amber-100);color:var(--amber-700);}
+  .p-unverified{background:var(--gray-100);color:var(--ink-600);}
+  .preview{width:100%;height:440px;border:1px solid var(--gray-100);border-radius:12px;background:#fff;display:block;}
+  .agent-says{border-left:3px solid var(--indigo-600);padding:2px 0 2px 12px;margin:10px 0;color:var(--ink-600);}
+  .agent-says b{display:block;font-size:13px;color:var(--gray-500);font-weight:600;}
+  ul.parts{list-style:none;margin:0;padding:0;}
+  ul.parts li{border-top:1px solid var(--gray-100);padding:12px 0;}
+  ul.parts .pt{display:flex;justify-content:space-between;gap:10px;align-items:start;font-weight:600;color:var(--ink-900);}
+  ul.parts p{margin:4px 0;font-size:14.5px;color:var(--ink-600);}
+  blockquote.cite{margin:6px 0;padding:6px 12px;background:var(--paper-tint);border-radius:8px;font-size:14px;color:var(--ink-800);}
+  ul.gaps{margin:6px 0 0;padding-left:20px;font-size:14.5px;color:var(--ink-600);}
+  .fallback-head{margin:28px 0 12px;}
+  .fallback-head h2{margin:0 0 4px;}
   @media (max-width:560px){ .back-link{display:none;} .card{padding:22px 18px;} }
 </style>
 </head>
@@ -100,8 +117,8 @@
 <main class="wrap">
   <section class="card">
     <p class="eyebrow" data-t="eyebrow">AGENTE DE PRUEBA</p>
-    <h1 data-t="title">Pon a prueba tu Design System con un agente</h1>
-    <p class="lead" data-t="lead">El agente evalúa el sistema con la rúbrica de Agentic DS y luego intenta un encargo real: armar un formulario de inicio de sesión con un botón principal. Te dice qué pudo hacer y qué no.</p>
+    <h1 data-t="title">Pon a prueba tu Design System con un agente con IA</h1>
+    <p class="lead" data-t="lead">Primero evaluamos el sistema con la rúbrica de Agentic DS. Si el resultado es aceptable, un agente con IA intenta armar un formulario de inicio de sesión usando solo lo que el sistema documenta, y te muestra qué sacó de la documentación y qué tuvo que inventar.</p>
     <form class="run" id="run-form" novalidate>
       <label for="url" data-t="urlLabel" style="position:absolute;left:-9999px">Dirección del Design System</label>
       <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="https://…" required>
@@ -123,8 +140,8 @@
 (function(){
   const TXT = {
     es: {
-      back:"← Inicio", eyebrow:"AGENTE DE PRUEBA", title:"Pon a prueba tu Design System con un agente",
-      lead:"El agente evalúa el sistema con la rúbrica de Agentic DS y luego intenta un encargo real: armar un formulario de inicio de sesión con un botón principal. Te dice qué pudo hacer y qué no.",
+      back:"← Inicio", eyebrow:"AGENTE DE PRUEBA", title:"Pon a prueba tu Design System con un agente con IA",
+      lead:"Primero evaluamos el sistema con la rúbrica de Agentic DS. Si el resultado es aceptable, un agente con IA intenta armar un formulario de inicio de sesión usando solo lo que el sistema documenta, y te muestra qué sacó de la documentación y qué tuvo que inventar.",
       urlLabel:"Dirección del Design System", run:"Probar con el agente →", quick:"Probar con:",
       running:"El agente está leyendo el Design System…", elapsed:"Tiempo: {t}", slow:"Este sitio arma su contenido con JavaScript: puede tardar unos 4 minutos. No cierres la página.",
       step_open:"Abriendo el Design System…", step_read:"Leyendo páginas ({done} de {total})…", step_read_open:"Leyendo páginas ({done})…",
@@ -184,7 +201,43 @@
       },
       lbl:{ found:"Encontró:", count:"Componentes:", component:"Componente:", fallback:"Usó:", when:"Cuándo usarlo:", whenNot:"Cuándo no:", props:"Propiedades:", variants:"Variantes:", token:"Token:", value:"Valor final:", chain:"Cadena:", pattern:"Patrón:", source:"Fuente:" },
       browserNote:"{n} páginas solo se pudieron leer abriendo un navegador. Un agente que no ejecuta JavaScript no las vería.",
-      demoNote:"Resultado de demostración.", score:"Puntaje global", notScored:"sin puntaje"
+      demoNote:"Resultado de demostración.", score:"Puntaje global", notScored:"sin puntaje",
+      ai:{
+        badge:"CON IA", head:"El agente con IA intenta armar el formulario",
+        running:"Está armando el formulario con la documentación del sistema. Suele tardar entre 1 y 3 minutos.",
+        outcome:{ built:"Armó el formulario.", partial:"Armó el formulario, pero tuvo que inventar partes.", could_not_build:"No pudo armar el formulario con lo que documenta el sistema." },
+        says:"En palabras del agente:",
+        origin:{ documented:"De la documentación", invented:"Inventado", unverified:"Sin comprobar" },
+        unverifiedWhy:"El agente dijo que lo sacó de la documentación, pero la frase que citó no aparece en esa página.",
+        previewHead:"Cómo se vería", previewNote:"Vista aproximada: usa los valores que documenta el sistema (colores, espacios, tipografía), no su código real.",
+        previewTitle:"Vista previa del formulario que armó el agente",
+        codeHead:"El código que escribió", codeFw:"Tecnología: {fw}",
+        partsHead:"De dónde salió cada parte", decision:"Qué hizo:", why:"Por qué:", quote:"Cita:",
+        gapsHead:"Lo que le faltó a la documentación",
+        pages:"Leyó {n} páginas del sistema.", extra:"{n} las trajo aparte porque no estaban entre las que leyó el evaluador.",
+        cached:"Este resultado es de una prueba anterior con el mismo sitio (se guarda 24 horas para no gastar de más).",
+        reason:{
+          SCORE_BELOW:"La prueba con IA corre desde {min}/100. Este sistema sacó {score}: con tan poca documentación que se pueda leer, el agente tendría que inventar casi todo.",
+          NO_LEVEL:"La prueba con IA no corrió: se revisó menos de la mitad del sistema, así que el puntaje no alcanza para fiarse.",
+          NO_SCORE:"La prueba con IA no corrió porque la evaluación no dio un puntaje.",
+          NO_PAGES:"La prueba con IA no corrió: no hubo páginas legibles para dárselas al agente.",
+          DEMO:"La prueba con IA solo corre con evaluaciones reales, no con los ejemplos.",
+          ERROR:"La prueba con IA no pudo prepararse por un problema técnico."
+        },
+        state:{
+          NOT_CONFIGURED:"La prueba con IA todavía no está disponible en este sitio.",
+          LIMIT_DAY:"Se llegó al límite de pruebas con IA de hoy. Vuelve a intentarlo mañana.",
+          LIMIT_VISITOR:"Ya usaste tus {limit} pruebas con IA de hoy. Vuelve a intentarlo mañana.",
+          BUSY:"El agente con IA está ocupado con otra prueba. Intenta de nuevo en unos minutos.",
+          EXPIRED:"Esta prueba venció. Vuelve a evaluar el sistema para intentarlo de nuevo.",
+          REFUSED:"La IA no quiso completar el encargo con este contenido.",
+          TRUNCATED:"La respuesta de la IA se cortó antes de terminar.",
+          FAILED:"La prueba con IA falló por un problema técnico. No es un resultado sobre el Design System."
+        },
+        retry:"Intentar de nuevo", code:"código: {c}",
+        fallbackHead:"Chequeo sin IA (respaldo)",
+        fallbackLead:"Como la prueba con IA no pudo correr, aquí va el chequeo básico: revisa con reglas fijas si lo que leyó el evaluador alcanza para el mismo encargo."
+      }
     },
     en: {
       back:"← Home", eyebrow:"TEST AGENT", title:"Put your Design System to the test with an agent",
@@ -248,7 +301,43 @@
       },
       lbl:{ found:"Found:", count:"Components:", component:"Component:", fallback:"Used:", when:"When to use:", whenNot:"When not to:", props:"Props:", variants:"Variants:", token:"Token:", value:"Final value:", chain:"Chain:", pattern:"Pattern:", source:"Source:" },
       browserNote:"{n} pages could only be read by opening a browser. An agent that doesn't run JavaScript wouldn't see them.",
-      demoNote:"Demo result.", score:"Global score", notScored:"not scored"
+      demoNote:"Demo result.", score:"Global score", notScored:"not scored",
+      ai:{
+        badge:"AI", head:"The AI agent tries to build the form",
+        running:"It's building the form from the system's documentation. It usually takes 1 to 3 minutes.",
+        outcome:{ built:"It built the form.", partial:"It built the form, but had to make up some parts.", could_not_build:"It couldn't build the form with what the system documents." },
+        says:"In the agent's words:",
+        origin:{ documented:"From the docs", invented:"Made up", unverified:"Not verified" },
+        unverifiedWhy:"The agent said it came from the documentation, but the passage it quoted isn't on that page.",
+        previewHead:"How it would look", previewNote:"Approximate view: it uses the values the system documents (colors, spacing, type), not its real code.",
+        previewTitle:"Preview of the form the agent built",
+        codeHead:"The code it wrote", codeFw:"Technology: {fw}",
+        partsHead:"Where each part came from", decision:"What it did:", why:"Why:", quote:"Quote:",
+        gapsHead:"What the documentation was missing",
+        pages:"It read {n} pages of the system.", extra:"It fetched {n} of them separately because the evaluator hadn't read them.",
+        cached:"This result is from an earlier test of the same site (kept for 24 hours to avoid extra spending).",
+        reason:{
+          SCORE_BELOW:"The AI test runs from {min}/100. This system scored {score}: with so little readable documentation, the agent would have to make up almost everything.",
+          NO_LEVEL:"The AI test didn't run: less than half of the system was reviewed, so the score isn't reliable enough.",
+          NO_SCORE:"The AI test didn't run because the evaluation produced no score.",
+          NO_PAGES:"The AI test didn't run: there were no readable pages to give the agent.",
+          DEMO:"The AI test only runs on real evaluations, not on the examples.",
+          ERROR:"The AI test couldn't be prepared because of a technical problem."
+        },
+        state:{
+          NOT_CONFIGURED:"The AI test isn't available on this site yet.",
+          LIMIT_DAY:"Today's limit of AI tests has been reached. Try again tomorrow.",
+          LIMIT_VISITOR:"You've used your {limit} AI tests for today. Try again tomorrow.",
+          BUSY:"The AI agent is busy with another test. Try again in a few minutes.",
+          EXPIRED:"This test expired. Evaluate the system again to retry.",
+          REFUSED:"The AI declined to complete the task with this content.",
+          TRUNCATED:"The AI's answer was cut off before it finished.",
+          FAILED:"The AI test failed because of a technical problem. It isn't a result about the Design System."
+        },
+        retry:"Try again", code:"code: {c}",
+        fallbackHead:"Check without AI (backup)",
+        fallbackLead:"Since the AI test couldn't run, here's the basic check: it uses fixed rules to see whether what the evaluator read is enough for the same task."
+      }
     }
   };
   const ERR = window.AgenticDSDict || {};
@@ -370,10 +459,12 @@
         return;
       }
       $('status').innerHTML = '';
-      if (!data.agent_test){ showError(T().noAgent); }
+      if (!data.agent_test && !data.ai_build){ showError(T().noAgent); }
       last = { ...data, url, evaluated_at: new Date().toISOString() };
       renderResult(last);
       $('result').scrollIntoView({ behavior:'smooth', block:'start' });
+      const ab = data.ai_build;
+      if (ab && ab.eligible && ab.configured && ab.ticket) startAi(last);
     } catch {
       clearInterval(prog.timer);
       showError((ERR[lang] || {})['form.error.generic'] || 'Error');
@@ -413,7 +504,106 @@
     if (d.pattern) out.push(`<p>${esc(L.pattern)} ${esc(d.pattern)}</p>`);
     return out.join('');
   }
-  function renderResult(data){
+  // ---------- agente con IA ----------
+  const AI_FINAL_FAIL = ['NOT_CONFIGURED','LIMIT_DAY','LIMIT_VISITOR','BUSY','EXPIRED','REFUSED','TRUNCATED'];
+  const INELIGIBLE = ['SCORE_BELOW','NO_LEVEL','NO_SCORE','NO_PAGES'];
+  let aiClock = null;
+
+  function aiStatus(data){
+    const ab = data.ai_build;
+    if (!ab) return null;
+    if (!ab.eligible) return { status: INELIGIBLE.includes(ab.reason) ? 'INELIGIBLE' : 'UNAVAILABLE', reason: ab.reason };
+    if (!ab.configured) return { status:'NOT_CONFIGURED' };
+    return data.ai || { status:'STARTING' };
+  }
+  // El chequeo con reglas solo aparece cuando la IA no pudo correr por algo técnico.
+  function showFallback(data){
+    const st = aiStatus(data);
+    if (!st) return true;
+    return !['INELIGIBLE','DONE','STARTING','RUNNING'].includes(st.status);
+  }
+
+  async function startAi(mine){
+    const ticket = mine.ai_build.ticket;
+    mine.ai = { status:'STARTING', started: Date.now() };
+    renderResult(mine);
+    const set = (j) => {
+      mine.ai = { ...j, started: mine.ai.started };
+      if (last === mine) renderResult(mine);
+    };
+    let j = null;
+    try {
+      const r = await fetch('/api/ai-build', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ ticket, lang }) });
+      j = r.ok ? await r.json() : { status:'ERROR' };
+    } catch { j = { status:'NETWORK' }; }
+    if (j.status !== 'RUNNING' && j.status !== 'NETWORK') return set(j);
+    mine.ai.status = 'RUNNING';
+    if (last === mine) renderResult(mine);
+    const limit = Date.now() + 7 * 60000;
+    let misses = 0;
+    while (Date.now() < limit){
+      await sleep(3000);
+      if (last !== mine) return;
+      try {
+        const r = await fetch('/api/ai-build?ticket=' + encodeURIComponent(ticket), { cache:'no-store' });
+        if (!r.ok) { if (++misses > 5) return set({ status:'ERROR' }); continue; }
+        misses = 0;
+        const k = await r.json();
+        if (k.status === 'READY') return set({ status:'ERROR' });
+        if (k.status !== 'RUNNING') return set(k);
+      } catch { if (++misses > 5) return set({ status:'NETWORK_ERROR' }); }
+    }
+    set({ status:'TIMEOUT' });
+  }
+
+  function partLine(p, A){
+    const href = safeHref(p.source_url);
+    return `<li><div class="pt"><span>${esc(p.part)}</span><span class="chip p-${esc(p.origin)}">${esc(A.origin[p.origin] || p.origin)}</span></div>
+      ${p.decision ? `<p><b>${esc(A.decision)}</b> ${esc(p.decision)}</p>` : ''}
+      ${p.why ? `<p><b>${esc(A.why)}</b> ${esc(p.why)}</p>` : ''}
+      ${p.origin === 'documented' && p.quote ? `<blockquote class="cite">“${esc(p.quote)}”</blockquote>` : ''}
+      ${p.origin === 'unverified' ? `<p class="muted">${esc(A.unverifiedWhy)}</p>` : ''}
+      ${href ? `<p class="t-src">${esc(T().lbl.source)} <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(href)}</a></p>` : ''}</li>`;
+  }
+
+  function aiCard(data){
+    const st = aiStatus(data);
+    if (!st) return '';
+    const A = T().ai, ab = data.ai_build || {};
+    const head = `<div class="ai-head"><span class="ai-badge">${esc(A.badge)}</span><h2 id="ai-h" style="margin:0">${esc(A.head)}</h2></div>`;
+    let body = '';
+    if (st.status === 'INELIGIBLE' || st.status === 'UNAVAILABLE'){
+      body = `<p class="muted" style="margin-top:12px">${esc(fmt(A.reason[st.reason] || A.reason.ERROR, { min: ab.min_score, score: ab.score }))}</p>`;
+    } else if (st.status === 'STARTING' || st.status === 'RUNNING'){
+      body = `<div class="progress"><div class="bar"><i style="width:35%"></i></div>
+        <div class="pmeta"><span>${esc(A.running)}</span><span id="ai-elapsed">${esc(fmt(T().elapsed, { t: clock(Date.now() - (st.started || Date.now())) }))}</span></div></div>`;
+    } else if (st.status === 'DONE' && st.result){
+      const r = st.result, c = r.counts || {};
+      const extra = (r.extra_pages || []).length;
+      body = `<p class="verdict-line o-${esc(r.outcome)}" style="margin-top:12px">${esc(A.outcome[r.outcome] || '')}</p>
+        ${r.summary ? `<div class="agent-says"><b>${esc(A.says)}</b>${esc(r.summary)}</div>` : ''}
+        <div class="counts">${['documented','invented','unverified'].map((k) => `<span class="chip p-${k}">${esc(A.origin[k])}: ${c[k] || 0}</span>`).join('')}</div>
+        <h3 style="font-size:16px;margin:20px 0 6px">${esc(A.previewHead)}</h3>
+        <iframe class="preview" sandbox="" referrerpolicy="no-referrer" title="${esc(A.previewTitle)}" srcdoc="${esc(r.preview_html || '')}"></iframe>
+        <p class="muted">${esc(A.previewNote)}</p>
+        <h3 style="font-size:16px;margin:20px 0 6px">${esc(A.codeHead)}</h3>
+        ${r.framework ? `<p class="muted" style="margin:0">${esc(fmt(A.codeFw, { fw: r.framework }))}</p>` : ''}
+        <pre class="snip">${esc(r.usage_code || '')}</pre>
+        <h3 style="font-size:16px;margin:20px 0 6px">${esc(A.partsHead)}</h3>
+        <ul class="parts">${(r.parts || []).map((p) => partLine(p, A)).join('')}</ul>
+        ${(r.gaps || []).length ? `<h3 style="font-size:16px;margin:20px 0 6px">${esc(A.gapsHead)}</h3><ul class="gaps">${r.gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+        <p class="muted" style="margin-top:16px">${esc(fmt(A.pages, { n: (r.pages_used || []).length }))}${extra ? ' ' + esc(fmt(A.extra, { n: extra })) : ''}</p>
+        ${r.cached ? `<p class="note">${esc(A.cached)}</p>` : ''}`;
+    } else {
+      const known = AI_FINAL_FAIL.includes(st.status);
+      const msg = known ? fmt(A.state[st.status], { limit: st.limit }) : A.state.FAILED;
+      body = `<p class="muted" style="margin-top:12px">${esc(msg)}${known ? '' : ` <span>(${esc(fmt(A.code, { c: st.status }))})</span>`}</p>
+        ${st.status === 'BUSY' ? `<button type="button" class="btn btn-ghost" id="ai-retry">${esc(A.retry)}</button>` : ''}`;
+    }
+    return `<section class="card" id="ai-card" aria-labelledby="ai-h" aria-busy="${st.status === 'RUNNING' || st.status === 'STARTING'}">${head}${body}</section>`;
+  }
+
+  function rulesCards(data){
     const a = data.agent_test, X = T();
     let html = '';
     if (a){
@@ -434,6 +624,12 @@
         ${a.build ? `<pre class="snip">${esc(JSON.stringify(a.build, null, 2))}</pre>` : `<p class="muted">${esc(X.buildNone)}</p>`}
       </section>`;
     }
+    return html;
+  }
+
+  function renderResult(data){
+    const X = T();
+    let html = '';
     const rep = data.report;
     if (rep && rep.overview){
       const R = REP[lang] || {}, ui = R.ui || {}, dims = R.dims || {};
@@ -445,7 +641,23 @@
         <button type="button" class="btn btn-ghost" id="full-report">${esc(X.fullReport)}</button>
       </section>`;
     }
+    html += aiCard(data);
+    if (showFallback(data) && data.agent_test){
+      html += data.ai_build ? `<div class="fallback-head"><h2>${esc(X.ai.fallbackHead)}</h2><p class="muted" style="margin:0">${esc(X.ai.fallbackLead)}</p></div>` : '';
+      html += rulesCards(data);
+    }
     $('result').innerHTML = html;
+    clearInterval(aiClock);
+    const st = aiStatus(data);
+    if (st && (st.status === 'RUNNING' || st.status === 'STARTING')){
+      aiClock = setInterval(() => {
+        const el = $('ai-elapsed');
+        if (!el || !data.ai) return clearInterval(aiClock);
+        el.textContent = fmt(T().elapsed, { t: clock(Date.now() - data.ai.started) });
+      }, 1000);
+    }
+    const retry = $('ai-retry');
+    if (retry) retry.addEventListener('click', () => startAi(data));
     const fr = $('full-report');
     if (fr) fr.addEventListener('click', () => {
       try {

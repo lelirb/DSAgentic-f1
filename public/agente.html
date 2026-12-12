@@ -214,7 +214,7 @@
         codeHead:"El código que escribió", codeFw:"Tecnología: {fw}",
         partsHead:"De dónde salió cada parte", decision:"Qué hizo:", why:"Por qué:", quote:"Cita:",
         gapsHead:"Lo que le faltó a la documentación",
-        pages:"Leyó {n} páginas del sistema.", extra:"{n} las trajo aparte porque no estaban entre las que leyó el evaluador.",
+        pages:"Leyó {n} páginas del sistema.", model:"Modelo de IA: {m}.", extra:"{n} las trajo aparte porque no estaban entre las que leyó el evaluador.",
         cached:"Este resultado es de una prueba anterior con el mismo sitio (se guarda 24 horas para no gastar de más).",
         reason:{
           SCORE_BELOW:"La prueba con IA corre desde {min}/100. Este sistema sacó {score}: con tan poca documentación que se pueda leer, el agente tendría que inventar casi todo.",
@@ -314,7 +314,7 @@
         codeHead:"The code it wrote", codeFw:"Technology: {fw}",
         partsHead:"Where each part came from", decision:"What it did:", why:"Why:", quote:"Quote:",
         gapsHead:"What the documentation was missing",
-        pages:"It read {n} pages of the system.", extra:"It fetched {n} of them separately because the evaluator hadn't read them.",
+        pages:"It read {n} pages of the system.", model:"AI model: {m}.", extra:"It fetched {n} of them separately because the evaluator hadn't read them.",
         cached:"This result is from an earlier test of the same site (kept for 24 hours to avoid extra spending).",
         reason:{
           SCORE_BELOW:"The AI test runs from {min}/100. This system scored {score}: with so little readable documentation, the agent would have to make up almost everything.",
@@ -592,7 +592,7 @@
         <h3 style="font-size:16px;margin:20px 0 6px">${esc(A.partsHead)}</h3>
         <ul class="parts">${(r.parts || []).map((p) => partLine(p, A)).join('')}</ul>
         ${(r.gaps || []).length ? `<h3 style="font-size:16px;margin:20px 0 6px">${esc(A.gapsHead)}</h3><ul class="gaps">${r.gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
-        <p class="muted" style="margin-top:16px">${esc(fmt(A.pages, { n: (r.pages_used || []).length }))}${extra ? ' ' + esc(fmt(A.extra, { n: extra })) : ''}</p>
+        <p class="muted" style="margin-top:16px">${esc(fmt(A.pages, { n: (r.pages_used || []).length }))}${extra ? ' ' + esc(fmt(A.extra, { n: extra })) : ''}${r.model ? ' ' + esc(fmt(A.model, { m: r.model })) : ''}</p>
         ${r.cached ? `<p class="note">${esc(A.cached)}</p>` : ''}`;
     } else {
       const known = AI_FINAL_FAIL.includes(st.status);

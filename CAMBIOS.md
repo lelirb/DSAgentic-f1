@@ -1,3 +1,26 @@
+# Agente con IA: opción Nemotron de NVIDIA (2026-12-12)
+
+El agente con IA ahora puede usar Nemotron (NVIDIA) además de Claude. El
+proveedor se elige con variables de entorno; si no hay clave, la sección dice
+"todavía no está disponible" y el resto funciona igual.
+
+- Nemotron se llama en `https://integrate.api.nvidia.com/v1/chat/completions`
+  (formato de OpenAI), con el modelo `nvidia/nemotron-3-super-120b-a12b` por
+  defecto (se puede cambiar a `nvidia/nemotron-3-ultra-550b-a55b` con
+  `AI_AGENT_MODEL`). La respuesta se pide por partes para no depender de
+  respuestas diferidas.
+- NVIDIA no documenta un modo que obligue a responder con un formato fijo, así
+  que el formato se pide en las instrucciones y se revisa al recibirlo. Si no
+  llega bien, la prueba sale como error técnico, no como resultado del sistema.
+- Se mantienen las citas comprobadas, los topes de uso, la vista previa sin
+  scripts y el archivo `agente-ia/instrucciones.md`.
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `NVIDIA_API_KEY` | (sin valor) | Clave de build.nvidia.com. Con solo esta clave se usa Nemotron. |
+| `AI_AGENT_PROVIDER` | (automático) | `nvidia` o `anthropic`, para elegir a mano si hay dos claves. |
+| `AI_AGENT_REASONING_BUDGET` | 6000 | Solo Nemotron: tope de tokens para pensar antes de responder. |
+
 # Agente con IA (2026-12-12)
 
 La página `/agente.html` ahora tiene un agente con IA que intenta construir de

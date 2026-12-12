@@ -16,8 +16,9 @@
 //   - Una cita solo cuenta como "de la documentación" si el texto citado aparece
 //     de verdad en la página citada. Si no, se marca "sin comprobar".
 //
-// Sin dependencias de npm a propósito (el proyecto no tiene ninguna): la llamada a
-// la API de Claude es un fetch directo a /v1/messages.
+// Proveedor de IA: Claude (Anthropic) o Nemotron (NVIDIA), según las variables de
+// entorno. Sin dependencias de npm a propósito (el proyecto no tiene ninguna): las
+// dos llamadas son un fetch directo.
 import { randomBytes, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { findBlocks, removeBlocks } from "../extractor/blocks.js";
@@ -31,8 +32,12 @@ const API_URL = "https://api.anthropic.com/v1/messages";
 const API_VERSION = "2026-10-21";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
+const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+
 export const DEFAULTS = {
   model: "claude-opus-5-5",
+  nvidia_model: "nvidia/nemotron-3-super-120b-a12b",
+  nvidia_reasoning_budget: 6000,
   effort: "medium",
   max_output_tokens: 16000,
   min_score: 50, // banda "Interpretable": el sistema ya se puede seguir en lo básico
@@ -55,12 +60,30 @@ function envNumber(v, fallback) {
   return Number.isFinite(n) && v !== undefined && v !== "" ? n : fallback;
 }
 
+function keyOf(v) {
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+// AI_AGENT_PROVIDER elige el proveedor ("nvidia" o "anthropic"). Si no se pone,
+// se usa el que tenga clave (si están las dos, Claude, que fue el primero).
 export function readConfig(env = process.env) {
+  const anthropicKey = keyOf(env.ANTHROPIC_API_KEY);
+  const nvidiaKey = keyOf(env.NVIDIA_API_KEY);
+  const asked = String(env.AI_AGENT_PROVIDER || "").trim().toLowerCase();
+  const provider =
+    asked === "nvidia" || asked === "nemotron" ? "nvidia"
+    : asked === "anthropic" || asked === "claude" ? "anthropic"
+    : anthropicKey ? "anthropic"
+    : nvidiaKey ? "nvidia"
+    : "anthropic";
+  const nvidia = provider === "nvidia";
   return {
-    api_key: typeof env.ANTHROPIC_API_KEY === "string" && env.ANTHROPIC_API_KEY.trim() ? env.ANTHROPIC_API_KEY.trim() : null,
-    model: (env.AI_AGENT_MODEL || DEFAULTS.model).trim(),
+    provider,
+    api_key: nvidia ? nvidiaKey : anthropicKey,
+    model: (env.AI_AGENT_MODEL || (nvidia ? DEFAULTS.nvidia_model : DEFAULTS.model)).trim(),
     effort: (env.AI_AGENT_EFFORT || DEFAULTS.effort).trim(),
-    max_output_tokens: Math.max(2000, Math.min(64000, envNumber(env.AI_AGENT_MAX_OUTPUT_TOKENS, DEFAULTS.max_output_tokens))),
+    max_output_tokens: Math.max(2000, Math.min(nvidia ? 32768 : 64000, envNumber(env.AI_AGENT_MAX_OUTPUT_TOKENS, DEFAULTS.max_output_tokens))),
+    reasoning_budget: Math.max(-1, Math.min(32768, envNumber(env.AI_AGENT_REASONING_BUDGET, DEFAULTS.nvidia_reasoning_budget))),
     min_score: Math.max(0, Math.min(100, envNumber(env.AI_AGENT_MIN_SCORE, DEFAULTS.min_score))),
     daily_limit: Math.max(0, envNumber(env.AI_AGENT_DAILY_LIMIT, DEFAULTS.daily_limit)),
     visitor_daily_limit: Math.max(0, envNumber(env.AI_AGENT_VISITOR_DAILY_LIMIT, DEFAULTS.visitor_daily_limit)),
@@ -432,11 +455,157 @@ export async function callClaude({ apiKey, model, effort, maxTokens, system, use
 }
 
 // ---------------------------------------------------------------------------
+// La llamada a Nemotron (NVIDIA). La API sigue el formato de OpenAI, pero no
+// documenta un modo que obligue a responder con un esquema JSON: por eso el
+// formato se pide en las instrucciones y la respuesta se revisa al recibirla.
+// Se pide en modo "stream" para no depender de respuestas diferidas (202).
+
+export const NVIDIA_FORMAT_RULE = [
+  "## Formato de la respuesta (obligatorio)",
+  "",
+  "Responde SOLO con un objeto JSON válido, sin texto antes ni después y sin bloques de código. Debe tener exactamente estos campos:",
+  '- "outcome": "built", "partial" o "could_not_build".',
+  '- "summary": texto.',
+  '- "framework": texto.',
+  '- "usage_code": texto con el código.',
+  '- "preview_html": texto con el documento HTML.',
+  '- "parts": lista de objetos, cada uno con "part", "decision", "origin" ("documented" o "invented"), "source_url", "quote" y "why" (todos texto).',
+  '- "gaps": lista de textos.',
+].join("\n");
+
+export function extractJson(text) {
+  let t = String(text ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence && fence[1].includes("{")) t = fence[1];
+  const a = t.indexOf("{");
+  const b = t.lastIndexOf("}");
+  if (a === -1 || b <= a) return null;
+  try {
+    const out = JSON.parse(t.slice(a, b + 1));
+    return out && typeof out === "object" && !Array.isArray(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+// Lee la respuesta en partes (formato "data: {...}" línea por línea).
+async function readStream(res) {
+  let content = "";
+  let finish = null;
+  let usage = null;
+  let buffer = "";
+  const handle = (line) => {
+    const l = line.trim();
+    if (!l.startsWith("data:")) return;
+    const payload = l.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    let j;
+    try {
+      j = JSON.parse(payload);
+    } catch {
+      return;
+    }
+    const c = j.choices && j.choices[0];
+    if (c && c.delta && typeof c.delta.content === "string") content += c.delta.content;
+    if (c && c.finish_reason) finish = c.finish_reason;
+    if (j.usage) usage = j.usage;
+  };
+  if (res.body && typeof res.body.getReader === "function") {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      lines.forEach(handle);
+    }
+    buffer += decoder.decode();
+  } else {
+    buffer = await res.text();
+  }
+  buffer.split("\n").forEach(handle);
+  return { content, finish, usage };
+}
+
+export async function callNvidia({ apiKey, model, maxTokens, reasoningBudget, system, user, fetchImpl = fetch, timeoutMs = DEFAULTS.request_timeout_ms }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let res;
+    try {
+      res = await fetchImpl(NVIDIA_URL, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "content-type": "application/json",
+          accept: "text/event-stream",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: system + "\n\n" + NVIDIA_FORMAT_RULE },
+            { role: "user", content: user },
+          ],
+          max_tokens: maxTokens,
+          reasoning_budget: reasoningBudget,
+          temperature: 0.6,
+          top_p: 0.95,
+          stream: true,
+        }),
+      });
+    } catch (err) {
+      return { ok: false, status: err && err.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR" };
+    }
+    if (!res.ok) {
+      let detail = "";
+      try {
+        detail = JSON.stringify(await res.json()).slice(0, 300);
+      } catch {
+        /* sin detalle */
+      }
+      const status =
+        res.status === 401 || res.status === 403 ? "AUTH_ERROR"
+        : res.status === 402 || /credit/i.test(detail) ? "NO_CREDIT"
+        : res.status === 429 ? "API_RATE_LIMIT"
+        : res.status === 404 ? "MODEL_NOT_FOUND"
+        : res.status === 503 || res.status === 502 ? "API_OVERLOADED"
+        : "API_ERROR";
+      // Solo el código, nunca la petición (lleva la clave en sus cabeceras).
+      console.error("[ai-agent] NVIDIA error", res.status);
+      return { ok: false, status, http_status: res.status };
+    }
+    let out;
+    try {
+      out = await readStream(res);
+    } catch (err) {
+      return { ok: false, status: err && err.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR" };
+    }
+    const usage = out.usage ? { input_tokens: out.usage.prompt_tokens || 0, output_tokens: out.usage.completion_tokens || 0 } : null;
+    if (out.finish === "length") return { ok: false, status: "TRUNCATED", usage };
+    const output = extractJson(out.content);
+    if (!output) return { ok: false, status: "BAD_OUTPUT", usage };
+    return { ok: true, output, usage, model };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function callModel(cfg, { system, user, fetchImpl }) {
+  if (cfg.provider === "nvidia") {
+    return callNvidia({ apiKey: cfg.api_key, model: cfg.model, maxTokens: cfg.max_output_tokens, reasoningBudget: cfg.reasoning_budget, system, user, fetchImpl });
+  }
+  return callClaude({ apiKey: cfg.api_key, model: cfg.model, effort: cfg.effort, maxTokens: cfg.max_output_tokens, system, user, fetchImpl });
+}
+
+// ---------------------------------------------------------------------------
 // Revisión de lo que devolvió la IA.
 
 export function verifyParts(parts, pages) {
   const byUrl = new Map(pages.map((p) => [p.url, normalizeForQuote(p.text)]));
-  return (Array.isArray(parts) ? parts : []).slice(0, 30).map((p) => {
+  return (Array.isArray(parts) ? parts : []).filter((p) => p && typeof p === "object").slice(0, 30).map((p) => {
     const part = {
       part: clip(p.part, 120),
       decision: clip(p.decision, 400),
@@ -591,7 +760,7 @@ export function createAiBuilder({ env = process.env, fetchImpl = fetch, renderer
       return { status: "NO_INSTRUCTIONS" };
     }
     t.instructions = instructions;
-    t.key = t.key.split("#")[0] + "#" + instructionsVersion(instructions);
+    t.key = t.key.split("#")[0] + "#" + instructionsVersion(instructions) + "#" + cfg.model;
 
     const cached = cache.get(t.key);
     if (cached && now() - cached.at < CACHE_TTL_MS && cached.lang === lang) {
@@ -626,14 +795,14 @@ export function createAiBuilder({ env = process.env, fetchImpl = fetch, renderer
       hostCheck,
     });
     const { system, user } = buildPrompt(context, lang, t.instructions);
-    const r = await callClaude({ apiKey: cfg.api_key, model: cfg.model, effort: cfg.effort, maxTokens: cfg.max_output_tokens, system, user, fetchImpl });
+    const r = await callModel(cfg, { system, user, fetchImpl });
     if (!r.ok) {
       t.state = "FAILED";
       t.failure = r.status;
       t.usage = r.usage || null;
       return;
     }
-    const result = shapeResult(r.output, context, { model: r.model, usage: r.usage, extra_pages: context.extra_urls || [], lang, instructions_version: instructionsVersion(t.instructions) });
+    const result = shapeResult(r.output, context, { model: r.model, usage: r.usage, extra_pages: context.extra_urls || [], lang, provider: cfg.provider, instructions_version: instructionsVersion(t.instructions) });
     t.result = result;
     t.state = "DONE";
     cache.set(t.key, { at: now(), result, lang });

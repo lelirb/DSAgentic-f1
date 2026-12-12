@@ -16,6 +16,8 @@ import {
   createAiBuilder,
   readConfig,
   loadInstructions,
+  callNvidia,
+  extractJson,
 } from "../engine/src/agent/aiBuilder.js";
 
 const KEY = "sk-ant-test-NO-ES-REAL-1234567890";
@@ -299,4 +301,76 @@ test("si cambian las instrucciones, no se reutiliza la prueba guardada", async (
 test("sin archivo de instrucciones: no gasta y avisa", () => {
   const b = createAiBuilder({ env: { ANTHROPIC_API_KEY: KEY }, fetchImpl: fakeApi(), loadInstr: () => null });
   assert.equal(b.start(b.offer(offerArgs()).ticket).status, "NO_INSTRUCTIONS");
+});
+
+// ---------- Nemotron (NVIDIA) ----------
+const NV_KEY = "nvapi-test-NO-ES-REAL-abcdef";
+
+function fakeNvidia(content, { status = 200, finish = "stop", calls = [] } = {}) {
+  return async (url, init) => {
+    calls.push({ url, init });
+    if (status !== 200) return { ok: false, status, json: async () => ({ detail: "nope" }) };
+    const chunks = [];
+    const step = 40;
+    for (let i = 0; i < content.length; i += step) chunks.push(content.slice(i, i + step));
+    const lines = [
+      `data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: "pensando {no es json}" } }] })}`,
+      ...chunks.map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}`),
+      `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finish }], usage: { prompt_tokens: 18000, completion_tokens: 7000 } })}`,
+      "data: [DONE]",
+      "",
+    ].join("\n\n");
+    const bytes = new TextEncoder().encode(lines);
+    let sent = false;
+    return {
+      ok: true,
+      status: 200,
+      body: { getReader: () => ({ read: async () => { if (sent) return { done: true }; sent = true; return { done: false, value: bytes }; } }) },
+    };
+  };
+}
+
+test("proveedor: con solo la clave de NVIDIA usa Nemotron; se puede elegir a mano", () => {
+  const c = readConfig({ NVIDIA_API_KEY: NV_KEY });
+  assert.equal(c.provider, "nvidia");
+  assert.equal(c.api_key, NV_KEY);
+  assert.equal(c.model, "nvidia/nemotron-3-super-120b-a12b");
+  assert.equal(readConfig({ ANTHROPIC_API_KEY: KEY }).provider, "anthropic");
+  assert.equal(readConfig({ ANTHROPIC_API_KEY: KEY, NVIDIA_API_KEY: NV_KEY, AI_AGENT_PROVIDER: "nvidia" }).api_key, NV_KEY);
+  // Si se elige NVIDIA pero solo hay clave de Claude: queda sin configurar (no usa la otra).
+  assert.equal(readConfig({ ANTHROPIC_API_KEY: KEY, AI_AGENT_PROVIDER: "nvidia" }).api_key, null);
+});
+
+test("JSON de Nemotron: acepta bloques de código y texto de razonamiento alrededor", () => {
+  assert.deepEqual(extractJson('<think>a {b}</think>```json\n{"outcome":"built"}\n```'), { outcome: "built" });
+  assert.deepEqual(extractJson('Aquí va: {"a":1} listo'), { a: 1 });
+  assert.equal(extractJson("no hay json"), null);
+});
+
+test("llamada a NVIDIA: dirección, clave en la cabecera y respuesta armada por partes", async () => {
+  const calls = [];
+  const r = await callNvidia({ apiKey: NV_KEY, model: "nvidia/nemotron-3-super-120b-a12b", maxTokens: 16000, reasoningBudget: 6000, system: "s", user: "u", fetchImpl: fakeNvidia(JSON.stringify(claudeOutput()), { calls }) });
+  assert.equal(r.ok, true);
+  assert.equal(r.output.parts.length, 4);
+  assert.equal(calls[0].url, "https://integrate.api.nvidia.com/v1/chat/completions");
+  assert.equal(calls[0].init.headers.authorization, `Bearer ${NV_KEY}`);
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.stream, true);
+  assert.match(body.messages[0].content, /Formato de la respuesta/);
+  assert.equal((await callNvidia({ apiKey: NV_KEY, model: "m", maxTokens: 10, system: "s", user: "u", fetchImpl: fakeNvidia("{}", { finish: "length" }) })).status, "TRUNCATED");
+  assert.equal((await callNvidia({ apiKey: NV_KEY, model: "m", maxTokens: 10, system: "s", user: "u", fetchImpl: fakeNvidia("sin json") })).status, "BAD_OUTPUT");
+  assert.equal((await callNvidia({ apiKey: NV_KEY, model: "m", maxTokens: 10, system: "s", user: "u", fetchImpl: fakeNvidia("", { status: 401 }) })).status, "AUTH_ERROR");
+  assert.equal((await callNvidia({ apiKey: NV_KEY, model: "m", maxTokens: 10, system: "s", user: "u", fetchImpl: fakeNvidia("", { status: 429 }) })).status, "API_RATE_LIMIT");
+});
+
+test("corrida completa con Nemotron: mismas citas comprobadas y sin la clave en la respuesta", async () => {
+  const b = createAiBuilder({ env: { NVIDIA_API_KEY: NV_KEY }, fetchImpl: fakeNvidia(JSON.stringify(claudeOutput())), pageFetchImpl: noFetch });
+  const offer = b.offer(offerArgs());
+  assert.equal(offer.configured, true);
+  b.start(offer.ticket, { ip: "4.4.4.4" });
+  const done = await waitDone(b, offer.ticket);
+  assert.equal(done.status, "DONE");
+  assert.equal(done.result.provider, "nvidia");
+  assert.deepEqual(done.result.counts, { documented: 2, invented: 1, unverified: 1 });
+  assert.doesNotMatch(JSON.stringify(done), new RegExp(NV_KEY));
 });

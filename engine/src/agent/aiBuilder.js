@@ -573,8 +573,8 @@ export async function callNvidia({ apiKey, model, maxTokens, reasoningBudget, sy
         : res.status === 404 ? "MODEL_NOT_FOUND"
         : res.status === 503 || res.status === 502 ? "API_OVERLOADED"
         : "API_ERROR";
-      // Solo el código, nunca la petición (lleva la clave en sus cabeceras).
-      console.error("[ai-agent] NVIDIA error", res.status);
+      // Solo el código y el mensaje de NVIDIA, nunca la petición (lleva la clave en sus cabeceras).
+      console.error("[ai-agent] NVIDIA error", res.status, detail.replace(/\s+/g, " ").slice(0, 300));
       return { ok: false, status, http_status: res.status };
     }
     let out;
@@ -742,7 +742,7 @@ export function createAiBuilder({ env = process.env, fetchImpl = fetch, renderer
   function view(t) {
     if (t.state === "RUNNING") return { status: "RUNNING" };
     if (t.state === "DONE") return { status: "DONE", result: t.result };
-    if (t.state === "FAILED") return { status: t.failure, ...(t.usage ? { usage: t.usage } : {}) };
+    if (t.state === "FAILED") return { status: t.failure, ...(t.http_status ? { http_status: t.http_status } : {}), ...(t.usage ? { usage: t.usage } : {}) };
     return { status: "READY" };
   }
 
@@ -799,6 +799,7 @@ export function createAiBuilder({ env = process.env, fetchImpl = fetch, renderer
     if (!r.ok) {
       t.state = "FAILED";
       t.failure = r.status;
+      t.http_status = Number.isInteger(r.http_status) ? r.http_status : null;
       t.usage = r.usage || null;
       return;
     }

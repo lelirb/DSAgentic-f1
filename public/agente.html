@@ -234,7 +234,7 @@
           TRUNCATED:"La respuesta de la IA se cortó antes de terminar.",
           FAILED:"La prueba con IA falló por un problema técnico. No es un resultado sobre el Design System."
         },
-        retry:"Intentar de nuevo", code:"código: {c}",
+        retry:"Intentar de nuevo", code:"código: {c}", http:"El servicio de IA respondió con el código {n}.",
         fallbackHead:"Chequeo sin IA (respaldo)",
         fallbackLead:"Como la prueba con IA no pudo correr, aquí va el chequeo básico: revisa con reglas fijas si lo que leyó el evaluador alcanza para el mismo encargo."
       }
@@ -334,7 +334,7 @@
           TRUNCATED:"The AI's answer was cut off before it finished.",
           FAILED:"The AI test failed because of a technical problem. It isn't a result about the Design System."
         },
-        retry:"Try again", code:"code: {c}",
+        retry:"Try again", code:"code: {c}", http:"The AI service answered with code {n}.",
         fallbackHead:"Check without AI (backup)",
         fallbackLead:"Since the AI test couldn't run, here's the basic check: it uses fixed rules to see whether what the evaluator read is enough for the same task."
       }
@@ -597,7 +597,7 @@
     } else {
       const known = AI_FINAL_FAIL.includes(st.status);
       const msg = known ? fmt(A.state[st.status], { limit: st.limit }) : A.state.FAILED;
-      body = `<p class="muted" style="margin-top:12px">${esc(msg)}${known ? '' : ` <span>(${esc(fmt(A.code, { c: st.status }))})</span>`}</p>
+      body = `<p class="muted" style="margin-top:12px">${esc(msg)}${known ? '' : ` <span>(${esc(fmt(A.code, { c: st.status }))})</span>`}${Number.isInteger(st.http_status) ? ` <span>${esc(fmt(A.http, { n: st.http_status }))}</span>` : ''}</p>
         ${st.status === 'BUSY' ? `<button type="button" class="btn btn-ghost" id="ai-retry">${esc(A.retry)}</button>` : ''}`;
     }
     return `<section class="card" id="ai-card" aria-labelledby="ai-h" aria-busy="${st.status === 'RUNNING' || st.status === 'STARTING'}">${head}${body}</section>`;

@@ -374,3 +374,14 @@ test("corrida completa con Nemotron: mismas citas comprobadas y sin la clave en 
   assert.deepEqual(done.result.counts, { documented: 2, invented: 1, unverified: 1 });
   assert.doesNotMatch(JSON.stringify(done), new RegExp(NV_KEY));
 });
+
+test("error de NVIDIA: la página recibe el código que respondió, sin la clave", async () => {
+  const errorApi = async () => new Response(JSON.stringify({ detail: "Validation failed" }), { status: 422, headers: { "content-type": "application/json" } });
+  const b = createAiBuilder({ env: { NVIDIA_API_KEY: NV_KEY }, fetchImpl: errorApi, pageFetchImpl: noFetch });
+  const t = b.offer(offerArgs()).ticket;
+  b.start(t, { ip: "5.5.5.5" });
+  const done = await waitDone(b, t);
+  assert.equal(done.status, "API_ERROR");
+  assert.equal(done.http_status, 422);
+  assert.doesNotMatch(JSON.stringify(done), new RegExp(NV_KEY));
+});

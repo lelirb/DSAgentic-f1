@@ -36,7 +36,7 @@ const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
 export const DEFAULTS = {
   model: "claude-opus-5-5",
-  nvidia_model: "nvidia/nemotron-3-super-120b-a12b",
+  nvidia_model: "nvidia/nemotron-3-ultra-550b-a55b",
   nvidia_reasoning_budget: 6000,
   effort: "medium",
   max_output_tokens: 16000,
@@ -570,7 +570,7 @@ export async function callNvidia({ apiKey, model, maxTokens, reasoningBudget, sy
         res.status === 401 || res.status === 403 ? "AUTH_ERROR"
         : res.status === 402 || /credit/i.test(detail) ? "NO_CREDIT"
         : res.status === 429 ? "API_RATE_LIMIT"
-        : res.status === 404 ? "MODEL_NOT_FOUND"
+        : res.status === 404 || res.status === 410 ? "MODEL_NOT_FOUND"
         : res.status === 503 || res.status === 502 ? "API_OVERLOADED"
         : "API_ERROR";
       // Solo el código y el mensaje de NVIDIA, nunca la petición (lleva la clave en sus cabeceras).

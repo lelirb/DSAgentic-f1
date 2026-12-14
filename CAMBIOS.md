@@ -1,3 +1,12 @@
+# Agente con IA: Nemotron 3 Ultra por defecto (2026-12-14)
+
+- NVIDIA retiró `nvidia/nemotron-3-super-120b-a12b` (responde 410 desde el
+  2026-10-03). El modelo por defecto pasa a `nvidia/nemotron-3-ultra-550b-a55b`,
+  que acepta los mismos campos según su ficha en docs.api.nvidia.com.
+- Una respuesta 410 (modelo retirado) cuenta como `MODEL_NOT_FOUND`.
+- Cuando la prueba con IA falla, la página muestra el código que respondió el
+  servicio de IA, y el registro de Render guarda el mensaje de NVIDIA (sin la clave).
+
 # Agente con IA: opción Nemotron de NVIDIA (2026-12-12)
 
 El agente con IA ahora puede usar Nemotron (NVIDIA) además de Claude. El
@@ -5,9 +14,8 @@ proveedor se elige con variables de entorno; si no hay clave, la sección dice
 "todavía no está disponible" y el resto funciona igual.
 
 - Nemotron se llama en `https://integrate.api.nvidia.com/v1/chat/completions`
-  (formato de OpenAI), con el modelo `nvidia/nemotron-3-super-120b-a12b` por
-  defecto (se puede cambiar a `nvidia/nemotron-3-ultra-550b-a55b` con
-  `AI_AGENT_MODEL`). La respuesta se pide por partes para no depender de
+  (formato de OpenAI), con el modelo `nvidia/nemotron-3-ultra-550b-a55b` por
+  defecto desde el 2026-12-14 (se puede cambiar con `AI_AGENT_MODEL`). La respuesta se pide por partes para no depender de
   respuestas diferidas.
 - NVIDIA no documenta un modo que obligue a responder con un formato fijo, así
   que el formato se pide en las instrucciones y se revisa al recibirlo. Si no

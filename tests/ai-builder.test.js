@@ -334,7 +334,7 @@ test("proveedor: con solo la clave de NVIDIA usa Nemotron; se puede elegir a man
   const c = readConfig({ NVIDIA_API_KEY: NV_KEY });
   assert.equal(c.provider, "nvidia");
   assert.equal(c.api_key, NV_KEY);
-  assert.equal(c.model, "nvidia/nemotron-3-super-120b-a12b");
+  assert.equal(c.model, "nvidia/nemotron-3-ultra-550b-a55b");
   assert.equal(readConfig({ ANTHROPIC_API_KEY: KEY }).provider, "anthropic");
   assert.equal(readConfig({ ANTHROPIC_API_KEY: KEY, NVIDIA_API_KEY: NV_KEY, AI_AGENT_PROVIDER: "nvidia" }).api_key, NV_KEY);
   // Si se elige NVIDIA pero solo hay clave de Claude: queda sin configurar (no usa la otra).
@@ -384,4 +384,11 @@ test("error de NVIDIA: la página recibe el código que respondió, sin la clave
   assert.equal(done.status, "API_ERROR");
   assert.equal(done.http_status, 422);
   assert.doesNotMatch(JSON.stringify(done), new RegExp(NV_KEY));
+});
+
+test("modelo retirado en NVIDIA (410): cuenta como modelo no encontrado", async () => {
+  const gone = async () => new Response(JSON.stringify({ detail: "end of life" }), { status: 410, headers: { "content-type": "application/json" } });
+  const r = await callNvidia({ apiKey: NV_KEY, model: "nvidia/x", maxTokens: 100, reasoningBudget: 0, system: "s", user: "u", fetchImpl: gone });
+  assert.equal(r.status, "MODEL_NOT_FOUND");
+  assert.equal(r.http_status, 410);
 });

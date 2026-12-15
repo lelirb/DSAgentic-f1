@@ -43,6 +43,9 @@
         FAILED: "La prueba con IA falló por un problema técnico. No es un resultado sobre el Design System.",
       },
       retry: "Intentar de nuevo", code: "código: {c}", http: "El servicio de IA respondió con el código {n}.",
+      demoTask: "Esta es una demostración: el sitio de ejemplo no existe, así que aquí no trabaja la IA. El botón muestra un resultado de ejemplo para que veas cómo se ve la prueba.",
+      demoStart: "Ver el resultado de ejemplo",
+      demoBanner: "Resultado de ejemplo. No lo hizo la IA: está armado de antemano para mostrar cómo se ve la prueba con un sistema real.",
     },
     en: {
       badge: "AI",
@@ -77,8 +80,81 @@
         FAILED: "The AI test failed because of a technical problem. It isn't a result about the Design System.",
       },
       retry: "Try again", code: "code: {c}", http: "The AI service answered with code {n}.",
+      demoTask: "This is a demo: the example site doesn't exist, so no AI runs here. The button shows a sample result so you can see what the test looks like.",
+      demoStart: "See the sample result",
+      demoBanner: "Sample result. The AI didn't make it: it was prepared in advance to show what the test looks like with a real system.",
     },
   };
+
+  // Resultado de ejemplo para las demos. El sitio de la demo no existe, así que
+  // no se llama a la IA ni se gastan créditos: esto se muestra tal cual, marcado
+  // como ejemplo. Los nombres de componentes y las citas son inventados.
+  const PREVIEW = `<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:system-ui,sans-serif;background:#F7F8FA;color:#1B1F29;display:flex;justify-content:center;padding:28px}
+form{background:#fff;border:1px solid #DCE0E8;border-radius:8px;padding:24px;width:300px}
+h1{font-size:20px;margin:0 0 16px}label{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+input{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #9AA3B5;border-radius:6px;font-size:14px;margin:0 0 16px}
+.err{color:#B42318;font-size:13px;margin:-12px 0 16px}
+button{width:100%;padding:11px;border:0;border-radius:6px;background:#2F54EB;color:#fff;font-size:15px;font-weight:600}
+a{display:block;text-align:center;margin-top:14px;color:#2F54EB;font-size:14px}
+</style></head><body><form><h1>{h}</h1><label>{e}</label><input type="email" value="ana@correo"><p class="err">{err}</p>
+<label>{p}</label><input type="password" value="12345678"><button type="button">{b}</button><a href="#">{f}</a></form></body></html>`;
+  const CODE = `import { TextField, Button } from "{pkg}";
+
+export function SignIn() {
+  return (
+    <form>
+      <h1>{title}</h1>
+      <TextField type="email" label="{email}" error="{error}" />
+      <TextField type="password" label="{pass}" showToggle />
+      <Button variant="primary" fullWidth>{btn}</Button>
+      {/* {linkNote} */}
+      <a href="{path}">{forgot}</a>
+    </form>
+  );
+}`;
+  function sample(l) {
+    const es = l !== "en";
+    const w = es
+      ? { h: "Inicia sesión", e: "Correo electrónico", err: "Escribe un correo válido, por ejemplo ana@correo.com.", p: "Contraseña", b: "Ingresar", f: "¿Olvidaste tu contraseña?", linkNote: "El sistema no documenta un componente de enlace" }
+      : { h: "Sign in", e: "Email", err: "Enter a valid email, for example ana@mail.com.", p: "Password", b: "Sign in", f: "Forgot your password?", linkNote: "The system doesn't document a link component" };
+    const parts = es ? [
+      { part: "Campo de correo", origin: "documented", decision: "Usé TextField con etiqueta visible y tipo email.", why: "La documentación pide etiqueta visible en todos los campos.", quote: "Usa siempre una etiqueta visible; el texto de ayuda dentro del campo no la reemplaza." },
+      { part: "Campo de contraseña", origin: "documented", decision: "Usé TextField de tipo contraseña con botón para mostrar el texto.", why: "Así lo indica la página del componente.", quote: "En contraseñas, ofrece un botón para mostrar u ocultar lo escrito." },
+      { part: "Botón Ingresar", origin: "documented", decision: "Un solo botón primario, de ancho completo.", why: "El sistema limita a una acción primaria por pantalla.", quote: "Usa una sola acción primaria por pantalla." },
+      { part: "Mensaje de error", origin: "documented", decision: "El error va debajo del campo y dice cómo corregirlo.", why: "Sigue la guía de mensajes de error.", quote: "Muestra el error debajo del campo y explica cómo corregirlo." },
+      { part: "Enlace «¿Olvidaste tu contraseña?»", origin: "invented", decision: "Usé un enlace común con el color de acción.", why: "No encontré un componente de enlace en la documentación." },
+      { part: "Espacio entre campos", origin: "invented", decision: "Dejé 16 px entre un campo y otro.", why: "No encontré una regla de espaciado para formularios." },
+      { part: "Color de fondo de la pantalla", origin: "unverified", unverified_reason: "value_not_in_quote", decision: "Usé #F7F8FA de fondo.", why: "Dijo que es el color de superficie del sistema.", claimed_quote: "Las superficies usan el token color.surface.default.", missing_values: ["#F7F8FA"] },
+    ] : [
+      { part: "Email field", origin: "documented", decision: "Used TextField with a visible label and email type.", why: "The docs require a visible label on every field.", quote: "Always use a visible label; hint text inside the field doesn't replace it." },
+      { part: "Password field", origin: "documented", decision: "Used a password TextField with a button to show the text.", why: "The component page says so.", quote: "For passwords, offer a button to show or hide what was typed." },
+      { part: "Sign in button", origin: "documented", decision: "A single full-width primary button.", why: "The system allows one primary action per screen.", quote: "Use only one primary action per screen." },
+      { part: "Error message", origin: "documented", decision: "The error sits below the field and says how to fix it.", why: "It follows the error message guide.", quote: "Show the error below the field and explain how to fix it." },
+      { part: "“Forgot your password?” link", origin: "invented", decision: "Used a plain link in the action color.", why: "I couldn't find a link component in the docs." },
+      { part: "Space between fields", origin: "invented", decision: "Left 16 px between fields.", why: "I couldn't find a spacing rule for forms." },
+      { part: "Screen background color", origin: "unverified", unverified_reason: "value_not_in_quote", decision: "Used #F7F8FA as the background.", why: "It said it's the system's surface color.", claimed_quote: "Surfaces use the color.surface.default token.", missing_values: ["#F7F8FA"] },
+    ];
+    const counts = { documented: 0, invented: 0, unverified: 0 };
+    parts.forEach((p) => counts[p.origin]++);
+    return {
+      outcome: "partial",
+      summary: es
+        ? "Armé el formulario con los campos, el botón y los mensajes de error que documenta el sistema. Tuve que decidir por mi cuenta el enlace para recuperar la contraseña y el espacio entre campos."
+        : "I built the form with the fields, button and error messages the system documents. I had to decide the password recovery link and the space between fields on my own.",
+      counts, parts,
+      preview_html: fmt(PREVIEW, w),
+      framework: "React",
+      usage_code: fmt(CODE, { pkg: es ? "@ejemplo/ds" : "@example/ds", path: es ? "/recuperar" : "/recover", title: w.h, email: w.e, error: w.err, pass: w.p, btn: w.b, forgot: w.f, linkNote: w.linkNote }),
+      gaps: es
+        ? ["No documenta un componente de enlace.", "No indica el espacio entre los campos de un formulario.", "No tiene un patrón de inicio de sesión."]
+        : ["It doesn't document a link component.", "It doesn't say how much space to leave between form fields.", "It has no sign-in pattern."],
+      pages_used: [{}, {}, {}, {}],
+      extra_pages: [],
+      sample: true,
+    };
+  }
+
   // Estados que tienen su propio mensaje; cualquier otro se muestra como falla técnica con su código.
   const KNOWN = ["NOT_CONFIGURED", "LIMIT_DAY", "LIMIT_VISITOR", "BUSY", "EXPIRED", "REFUSED", "TRUNCATED"];
   const TICKET_RE = /^[a-f0-9]{36}$/;
@@ -95,9 +171,13 @@
   let tick = null;
 
   // Solo se muestra si el sistema califica y la IA está configurada.
+  // En las demos que llegan al mínimo se usa la clave DEMO: no hay boleto ni IA.
+  const DEMO = "demo";
   function ticketOf(stored) {
     const ab = stored && stored.ai_build;
-    if (!ab || !ab.eligible || !ab.configured || stored.mode === "demo") return null;
+    if (!ab || !ab.eligible) return null;
+    if (stored.mode === "demo") return ab.demo === true ? DEMO : null;
+    if (!ab.configured) return null;
     return typeof ab.ticket === "string" && TICKET_RE.test(ab.ticket) ? ab.ticket : null;
   }
 
@@ -116,17 +196,18 @@
   function body(st, A) {
     if (st.status === "CHECKING") return `<p class="ais-muted">${esc(A.checking)}</p>`;
     if (st.status === "READY") {
-      return `<p class="ais-muted">${esc(A.task)}</p>
-        <button type="button" class="ais-btn" id="ais-start">${esc(A.start)}</button>`;
+      const demo = current === DEMO;
+      return `<p class="ais-muted">${esc(demo ? A.demoTask : A.task)}</p>
+        <button type="button" class="ais-btn" id="ais-start">${esc(demo ? A.demoStart : A.start)}</button>`;
     }
     if (st.status === "STARTING" || st.status === "RUNNING") {
       return `<div class="ais-progress"><div class="ais-bar"><i></i></div>
         <div class="ais-pmeta"><span>${esc(A.running)}</span><span id="ais-elapsed">${esc(fmt(A.elapsed, { t: clock(Date.now() - (st.started || Date.now())) }))}</span></div></div>`;
     }
     if (st.status === "DONE" && st.result) {
-      const r = st.result, c = r.counts || {};
+      const r = current === DEMO ? sample(lang) : st.result, c = r.counts || {};
       const extra = (r.extra_pages || []).length;
-      return `<p class="ais-outcome ais-o-${esc(r.outcome)}">${esc(A.outcome[r.outcome] || "")}</p>
+      return `${current === DEMO ? `<p class="ais-note ais-sample">${esc(A.demoBanner)}</p>` : ""}<p class="ais-outcome ais-o-${esc(r.outcome)}">${esc(A.outcome[r.outcome] || "")}</p>
         ${r.summary ? `<div class="ais-says"><b>${esc(A.says)}</b>${esc(r.summary)}</div>` : ""}
         <div class="ais-counts">${["documented", "invented", "unverified"].map((k) => `<span class="ais-chip ais-${k}">${esc(A.origin[k])}: ${c[k] || 0}</span>`).join("")}</div>
         <h3>${esc(A.previewHead)}</h3>
@@ -199,6 +280,7 @@
   async function run(ticket) {
     const st = states.get(ticket);
     if (!st || st.status === "STARTING" || st.status === "RUNNING") return;
+    if (ticket === DEMO) return set(DEMO, { status: "DONE", result: true });
     states.set(ticket, { status: "STARTING", started: Date.now() });
     if (ticket === current) paint();
     let j;
@@ -229,12 +311,14 @@
   function mount(stored, l) {
     lang = l === "en" ? "en" : "es";
     current = ticketOf(stored);
-    if (current && !states.has(current)) {
+    if (current === DEMO && !states.has(DEMO)) {
+      states.set(DEMO, { status: "READY" });
+    } else if (current && !states.has(current)) {
       states.set(current, { status: "CHECKING" });
       check(current);
     }
     paint();
   }
 
-  window.AgenticDSAiSection = { mount, _texts: TXT };
+  window.AgenticDSAiSection = { mount, _texts: TXT, _sample: sample };
 })();

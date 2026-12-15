@@ -766,8 +766,11 @@ export function createAiBuilder({ env = process.env, fetchImpl = fetch, renderer
   // Lo que va en la respuesta de /api/evaluate.
   function offer({ report, entryUrl, crawlResult, sources, demo = false }) {
     const cfg = config();
-    const el = aiEligibility(report, { minScore: cfg.min_score, demo });
+    // En una demo se aplican los mismos topes de puntaje, pero no hay sitio real
+    // que leer ni boleto: la página muestra un resultado de ejemplo ya armado.
+    const el = aiEligibility(report, { minScore: cfg.min_score });
     const base = { eligible: el.eligible, reason: el.reason, score: el.score, min_score: cfg.min_score, configured: !!cfg.api_key, ticket: null };
+    if (demo) return { ...base, demo: true };
     if (!el.eligible) return base;
     sweep();
     const context = prepareBuildContext({ entryUrl, crawlResult, sources }, { maxContextChars: cfg.max_context_chars });

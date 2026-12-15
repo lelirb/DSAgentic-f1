@@ -92,3 +92,62 @@ test("español e inglés tienen las mismas claves", () => {
   const keys = (o, p = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, p + k + ".") : [p + k])).sort();
   assert.deepEqual(keys(api._texts.es), keys(api._texts.en));
 });
+
+// Demos: el sitio de ejemplo no existe, así que el botón muestra un resultado de
+// ejemplo ya armado, marcado como tal, sin llamar al servidor ni a la IA.
+function loadWithButton() {
+  const slot = { innerHTML: "" };
+  const handlers = {};
+  const calls = [];
+  const ctx = {
+    window: {}, setTimeout, clearInterval, setInterval: () => 0,
+    document: {
+      getElementById: (id) => {
+        if (id === "ai-slot") return slot;
+        if (id === "ais-start" && slot.innerHTML.includes('id="ais-start"')) return { addEventListener: (_, fn) => { handlers.start = fn; } };
+        return null;
+      },
+    },
+    fetch: async (url, opts = {}) => { calls.push({ url, method: opts.method || "GET" }); return { ok: true, json: async () => ({ status: "READY" }) }; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  return { api: ctx.window.AgenticDSAiSection, slot, calls, handlers };
+}
+const demoOffer = (o = {}) => ({ eligible: true, demo: true, configured: false, ticket: null, score: 95, min_score: 30, ...o });
+
+test("demo que llega al mínimo: muestra la sección y, al tocar, un resultado de ejemplo sin usar la IA", async () => {
+  const { api, slot, calls, handlers } = loadWithButton();
+  api.mount(stored(demoOffer(), "demo"), "es");
+  await tick();
+  assert.match(slot.innerHTML, /Prueba tu DS con un agente real/);
+  assert.match(slot.innerHTML, /Ver el resultado de ejemplo/);
+  assert.match(slot.innerHTML, /aquí no trabaja la IA/);
+  handlers.start();
+  await tick();
+  assert.match(slot.innerHTML, /Resultado de ejemplo\. No lo hizo la IA/);
+  assert.match(slot.innerHTML, /Armó el formulario, pero tuvo que inventar partes/);
+  assert.match(slot.innerHTML, /De la documentación: 4/);
+  api.mount(stored(demoOffer(), "demo"), "en");
+  assert.match(slot.innerHTML, /Sample result\. The AI didn&#39;t make it/);
+  assert.equal(calls.length, 0, "una demo nunca llama al servidor");
+});
+
+test("demo bajo el mínimo o sin marca de demo: no aparece", async () => {
+  for (const ab of [demoOffer({ eligible: false, reason: "SCORE_BELOW" }), demoOffer({ demo: undefined })]) {
+    const { api, slot, calls } = loadWithButton();
+    api.mount(stored(ab, "demo"), "es");
+    await tick();
+    assert.equal(slot.innerHTML, "");
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("el resultado de ejemplo existe en ES y EN y cuenta bien sus partes", () => {
+  const { api } = loadWithButton();
+  for (const l of ["es", "en"]) {
+    const r = api._sample(l);
+    assert.equal(r.parts.length, r.counts.documented + r.counts.invented + r.counts.unverified);
+    assert.ok(!/\{(h|e|p|b|f|err|title|email|pass|btn|forgot|linkNote|pkg|path)\}/.test(r.preview_html + r.usage_code), `${l}: quedaron marcas sin reemplazar`);
+  }
+});

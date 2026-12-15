@@ -182,7 +182,15 @@ test("servidor: demo, cuerpo gigante, URL malformada y path traversal", async ()
   await withServer(async (base) => {
     const demo = await fetch(`${base}/api/evaluate`, { method: "POST", body: JSON.stringify({ demo: "good" }) });
     assert.equal(demo.status, 200);
-    assert.equal((await demo.json()).report.overview.readiness_level, "Operable");
+    const dj = await demo.json();
+    assert.equal(dj.report.overview.readiness_level, "Operable");
+    // La demo que llega al mínimo ofrece la prueba con IA solo como ejemplo: sin boleto.
+    assert.equal(dj.ai_build.demo, true);
+    assert.equal(dj.ai_build.eligible, true);
+    assert.equal(dj.ai_build.ticket, null);
+    const poor = await (await fetch(`${base}/api/evaluate`, { method: "POST", body: JSON.stringify({ demo: "poor" }) })).json();
+    assert.equal(poor.ai_build.demo, true);
+    assert.equal(poor.ai_build.ticket, null);
 
     const big = await fetch(`${base}/api/evaluate`, { method: "POST", body: "a".repeat(1_000_000) }).catch(() => null);
     assert.ok(big === null || big.status === 413, "un cuerpo de 1MB debe rechazarse");

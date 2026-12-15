@@ -1,3 +1,10 @@
+# Prueba con un agente real también en las demos (2026-12-15)
+
+- La demo que llega al mínimo (por ejemplo «DS bien documentado», 95) ahora muestra la sección «Prueba tu DS con un agente real» bajo el puntaje.
+- Como el sitio de la demo no existe, el botón dice «Ver el resultado de ejemplo» y muestra un resultado armado de antemano, marcado como ejemplo. No llama al servidor ni a la IA y no gasta créditos.
+- La demo bajo el mínimo sigue sin mostrar la sección.
+- Servidor: en las demos `ai_build` aplica los mismos topes de puntaje, trae `demo: true` y nunca trae boleto.
+
 # Prueba con un agente real, dentro de resultados (2026-12-15)
 
 - La página de resultados tiene una sección nueva debajo del puntaje:
@@ -137,12 +144,6 @@ Todas las correcciones tienen prueba de regresión en `tests/fixes.test.js`
 (`npm test`, 16 pruebas, sin dependencias). Ninguna toca el evaluador ni la
 metodología: las 7 demos producen exactamente el mismo informe que antes.
 
-## Prueba con un agente real también en las demos (2026-12-15)
-
-- La demo que llega al mínimo (por ejemplo «DS bien documentado», 95) ahora muestra la sección «Prueba tu DS con un agente real» bajo el puntaje.
-- Como el sitio de la demo no existe, el botón dice «Ver el resultado de ejemplo» y muestra un resultado armado de antemano, marcado como ejemplo. No llama al servidor ni a la IA y no gasta créditos.
-- La demo bajo el mínimo sigue sin mostrar la sección.
-- Servidor: en las demos `ai_build` aplica los mismos topes de puntaje, trae `demo: true` y nunca trae boleto.
 ## Seguridad
 
 1. **SSRF por redirect (real, demostrado).** `fetch()` seguía redirects solo, y

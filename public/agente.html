@@ -209,6 +209,7 @@
         says:"En palabras del agente:",
         origin:{ documented:"De la documentación", invented:"Inventado", unverified:"Sin comprobar" },
         unverifiedWhy:"El agente dijo que lo sacó de la documentación, pero la frase que citó no aparece en esa página.",
+        unverifiedValueWhy:"La frase que citó sí está en la página, pero no menciona estos valores: {v}. Pueden ser inventados.",
         previewHead:"Cómo se vería", previewNote:"Vista aproximada: usa los valores que documenta el sistema (colores, espacios, tipografía), no su código real.",
         previewTitle:"Vista previa del formulario que armó el agente",
         codeHead:"El código que escribió", codeFw:"Tecnología: {fw}",
@@ -309,6 +310,7 @@
         says:"In the agent's words:",
         origin:{ documented:"From the docs", invented:"Made up", unverified:"Not verified" },
         unverifiedWhy:"The agent said it came from the documentation, but the passage it quoted isn't on that page.",
+        unverifiedValueWhy:"The passage it quoted is on the page, but it doesn't mention these values: {v}. They may be made up.",
         previewHead:"How it would look", previewNote:"Approximate view: it uses the values the system documents (colors, spacing, type), not its real code.",
         previewTitle:"Preview of the form the agent built",
         codeHead:"The code it wrote", codeFw:"Technology: {fw}",
@@ -562,7 +564,8 @@
       ${p.decision ? `<p><b>${esc(A.decision)}</b> ${esc(p.decision)}</p>` : ''}
       ${p.why ? `<p><b>${esc(A.why)}</b> ${esc(p.why)}</p>` : ''}
       ${p.origin === 'documented' && p.quote ? `<blockquote class="cite">“${esc(p.quote)}”</blockquote>` : ''}
-      ${p.origin === 'unverified' ? `<p class="muted">${esc(A.unverifiedWhy)}</p>` : ''}
+      ${p.origin === 'unverified' && p.unverified_reason === 'value_not_in_quote' ? `${p.claimed_quote ? `<blockquote class="cite">“${esc(p.claimed_quote)}”</blockquote>` : ''}<p class="muted">${esc(fmt(A.unverifiedValueWhy, { v: (p.missing_values || []).join(', ') }))}</p>` : ''}
+      ${p.origin === 'unverified' && p.unverified_reason !== 'value_not_in_quote' ? `<p class="muted">${esc(A.unverifiedWhy)}</p>` : ''}
       ${href ? `<p class="t-src">${esc(T().lbl.source)} <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(href)}</a></p>` : ''}</li>`;
   }
 

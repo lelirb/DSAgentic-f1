@@ -1,3 +1,13 @@
+# Agente con IA: la cita tiene que decir el valor (2026-12-15)
+
+- Antes, una parte contaba como "De la documentación" con solo que la frase
+  citada existiera en la página. Ahora, si la decisión da valores concretos
+  (medidas como `14px` o `1.5rem`, porcentajes, tiempos, colores como `#0f6cbd`
+  o `rgb(...)`), la cita también tiene que mencionarlos. Si no, la parte queda
+  "Sin comprobar" y la página dice qué valores faltan en la cita.
+- Los valores se comparan enteros (`4px` no cuenta como dicho por `14px`).
+- No se comprueban nombres de componentes, variantes ni tokens: solo medidas y colores.
+
 # Agente con IA: Nemotron 3 Ultra por defecto (2026-12-14)
 
 - NVIDIA retiró `nvidia/nemotron-3-super-120b-a12b` (responde 410 desde el

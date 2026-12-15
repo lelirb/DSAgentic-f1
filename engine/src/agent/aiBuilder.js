@@ -14,7 +14,8 @@
 //   - Topes de gasto: tokens por corrida, corridas por día (global y por visitante),
 //     una corrida a la vez, y el resultado se reutiliza 24 h por sitio.
 //   - Una cita solo cuenta como "de la documentación" si el texto citado aparece
-//     de verdad en la página citada. Si no, se marca "sin comprobar".
+//     de verdad en la página citada y, si la decisión da valores concretos
+//     (medidas o colores), la cita también los menciona. Si no, "sin comprobar".
 //
 // Proveedor de IA: Claude (Anthropic) o Nemotron (NVIDIA), según las variables de
 // entorno. Sin dependencias de npm a propósito (el proyecto no tiene ninguna): las
@@ -619,15 +620,52 @@ export function verifyParts(parts, pages) {
     const quote = normalizeForQuote(p.quote);
     const pageText = byUrl.get(url);
     if (pageText && quote.length >= 8 && pageText.includes(quote)) {
-      part.source_url = url;
-      part.quote = clip(p.quote, 240);
+      // La cita existe. Ahora: ¿la cita dice los valores concretos de la decisión?
+      const missing = valuesMissingFromQuote(p.decision, p.quote);
+      if (missing.length) {
+        // La frase está en la página, pero no menciona esos valores (por ejemplo
+        // "14px" o "#0f6cbd"): el valor puede ser inventado.
+        part.origin = "unverified";
+        part.unverified_reason = "value_not_in_quote";
+        part.missing_values = missing;
+        part.claimed_source = url;
+        part.claimed_quote = clip(p.quote, 240);
+      } else {
+        part.source_url = url;
+        part.quote = clip(p.quote, 240);
+      }
     } else {
       // Dijo que venía de la documentación, pero la cita no aparece en esa página.
       part.origin = "unverified";
+      part.unverified_reason = "quote_not_found";
       part.claimed_source = pageText ? url : null;
     }
     return part;
   });
+}
+
+// Valores concretos que se pueden comprobar letra por letra: medidas con unidad
+// (14px, 1.5rem, 50%, 200ms) y colores (#0f6cbd, rgb(...), hsl(...)).
+const VALUE_RE = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)|(?<![\w.])\d*\.?\d+\s*(?:px|rem|em|pt|%|ms|s|vh|vw)(?![\w])/gi;
+
+function compactValue(v) {
+  return String(v).toLowerCase().replace(/\s+/g, "").replace(/(^|[^\d])\.(\d)/g, "$10.$2");
+}
+
+// Devuelve los valores de la decisión que la cita no menciona.
+export function valuesMissingFromQuote(decision, quote) {
+  const found = String(decision ?? "").match(VALUE_RE) || [];
+  // Se comparan valores enteros, no pedazos: "4px" no cuenta como dicho por "14px".
+  const inQuote = new Set((String(quote ?? "").match(VALUE_RE) || []).map(compactValue));
+  const seen = new Set();
+  const missing = [];
+  for (const raw of found) {
+    const v = compactValue(raw);
+    if (seen.has(v)) continue;
+    seen.add(v);
+    if (!inQuote.has(v)) missing.push(raw.trim());
+  }
+  return missing.slice(0, 10);
 }
 
 function clip(s, max) {

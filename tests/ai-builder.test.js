@@ -10,6 +10,7 @@ import {
   prepareBuildContext,
   fetchExtraPages,
   verifyParts,
+  valuesMissingFromQuote,
   sanitizePreview,
   buildPrompt,
   callClaude,
@@ -155,6 +156,31 @@ test("citas: solo cuenta como documentado si la frase está en esa página", () 
   // Cita verdadera pero atribuida a otra página: no cuenta.
   const wrong = verifyParts([{ ...claudeOutput().parts[1], source_url: "https://acme.dev/components/button" }], pages);
   assert.equal(wrong[0].origin, "unverified");
+});
+
+test("citas: si la frase existe pero no dice el valor, queda sin comprobar", () => {
+  const pages = [{ url: "https://acme.dev/components/button", text: htmlToReadable(BUTTON_HTML) }];
+  const base = claudeOutput().parts[0];
+  // La frase existe, pero no dice 14px ni 4px.
+  const [noValue] = verifyParts([{ ...base, decision: "Fuente 14px y radio 4px" }], pages);
+  assert.equal(noValue.origin, "unverified");
+  assert.equal(noValue.unverified_reason, "value_not_in_quote");
+  assert.deepEqual(noValue.missing_values, ["14px", "4px"]);
+  assert.equal(noValue.claimed_source, "https://acme.dev/components/button");
+  assert.equal(noValue.source_url, null);
+  // Sin valores concretos en la decisión: sigue contando como documentado.
+  assert.equal(verifyParts([base], pages)[0].origin, "documented");
+  // Cita que no está en la página: motivo distinto.
+  const [missingQuote] = verifyParts([claudeOutput().parts[2]], pages);
+  assert.equal(missingQuote.unverified_reason, "quote_not_found");
+});
+
+test("valores: se comparan enteros, con o sin espacio, y colores sin importar mayúsculas", () => {
+  assert.deepEqual(valuesMissingFromQuote("radio 4px", "corners are 14px"), ["4px"]);
+  assert.deepEqual(valuesMissingFromQuote("14px y 4px", "Body is 14 px, corners 4px."), []);
+  assert.deepEqual(valuesMissingFromQuote("color #0F6CBD", "brand background #0f6cbd"), []);
+  assert.deepEqual(valuesMissingFromQuote("margen .5rem", "use 0.5rem between fields"), []);
+  assert.deepEqual(valuesMissingFromQuote('Button kind="primary"', "Use the primary kind"), []);
 });
 
 test("vista previa: sin scripts, eventos, enlaces ni recursos de afuera", () => {

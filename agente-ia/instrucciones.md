@@ -32,6 +32,7 @@ Usa SOLO lo que dicen las páginas de documentación que vienen más abajo. No u
 - Decide cada parte del formulario: qué componentes o elementos HTML usar, qué paquete importar, qué variante hace que el botón sea el principal, las etiquetas y los textos de ayuda y de error de los campos, los colores, los espacios, la tipografía y la disposición.
 - Para cada parte, di de dónde salió la decisión:
   - `origin` = `documented` solo si una de las páginas la respalda. En `source_url` pon la dirección exacta de esa página, y en `quote` un fragmento corto (de 8 a 200 caracteres) copiado letra por letra de esa página.
+  - Si la decisión da un valor concreto (una medida como `14px` o `1.5rem`, o un color como `#0f6cbd`), la frase que copies en `quote` tiene que decir ese mismo valor. Si la página habla del tema pero no dice el valor exacto, no uses `documented`: usa `invented` y explica que el valor no está en la documentación. Si igual lo marcas `documented`, el sistema lo mostrará como "sin comprobar".
   - `origin` = `invented` si las páginas no lo cubren y lo tuviste que elegir tú. Deja `source_url` y `quote` vacíos y explica qué faltaba.
 - Nunca presentes una suposición como si estuviera documentada.
 - Si la documentación no alcanza para armar el formulario, arma lo más parecido que puedas, marca lo inventado y usa `outcome` = `partial` o `could_not_build`. Si lo armaste todo con la documentación, usa `built`.

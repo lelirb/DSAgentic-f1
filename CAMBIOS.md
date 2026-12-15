@@ -1,3 +1,24 @@
+# Prueba con un agente real, dentro de resultados (2026-12-15)
+
+- La página de resultados tiene una sección nueva debajo del puntaje:
+  "Prueba tu DS con un agente real". Solo aparece si el sistema califica
+  (puntaje y nivel suficientes, `AI_AGENT_MIN_SCORE`) y la IA está configurada;
+  si no, no se muestra nada. En demos tampoco aparece.
+- La prueba empieza cuando la persona toca "Probar con el agente" (no sola),
+  para no gastar créditos en cada evaluación. Al recargar la página se consulta
+  cómo va, sin empezar otra. Cambiar de idioma no la reinicia.
+- Código nuevo en `public/ai-section.js`; el inicio guarda la oferta de la
+  prueba (`ai_build`) junto con el informe. La sección no sale en el PDF ni en
+  la descarga JSON.
+- `agente.html` ya no es una página aparte: lleva al último resultado, o al
+  inicio si no hay uno.
+- Textos: se quitó "no pone a un agente a trabajar" y "Fase 2" del informe,
+  de la nota de D4 y de "Cómo funciona". Ahora dicen que el puntaje solo mira
+  lo publicado y que la prueba con el agente es aparte y no cambia la nota.
+  La rúbrica y el puntaje no cambian.
+- El chequeo sin IA (respaldo por reglas) que mostraba `agente.html` ya no se
+  muestra; el servidor lo sigue calculando.
+
 # Agente con IA: la cita tiene que decir el valor (2026-12-15)
 
 - Antes, una parte contaba como "De la documentación" con solo que la frase

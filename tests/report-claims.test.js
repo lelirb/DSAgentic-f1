@@ -252,10 +252,18 @@ test("Fase 1: el informe renderizado no promete lo que no se probó", () => {
   }
 });
 
-test("Fase 1: el aviso de que no se pone a un agente a trabajar sigue presente", () => {
+test("Fase 1: el aviso de que el puntaje solo mira lo publicado sigue presente", () => {
   const T = loadTexts();
   for (const lang of ["es", "en"]) {
     assert.ok(shows(renderReport(fixture("good"), "live", lang), T[lang].ui.limDocsOnly), lang);
+  }
+  // La prueba con un agente real ya existe (aparte del puntaje): el aviso lo dice
+  // y ningún texto la manda a una fase futura.
+  assert.match(T.es.ui.limDocsOnly, /no cambia el puntaje/);
+  assert.match(T.en.ui.limDocsOnly, /doesn't change the score/);
+  for (const lang of ["es", "en"]) {
+    const html = plain(renderReport(fixture("good"), "live", lang));
+    assert.ok(!/fase 2|phase 2|no pone a un agente|no se pone a un agente|doesn't put an agent|no agent is put/.test(html), lang);
   }
 });
 

@@ -13,15 +13,16 @@
 //   mid   = segundo nivel
 //   low   = niveles inferiores
 //
-// Fase 1 solo inspecciona lo que el sistema publica. Los textos de resultado
-// describen esa evidencia; no afirman lo que un agente logra hacer (eso es
-// Fase 2). tests/report-claims.test.js lo verifica.
+// El puntaje solo inspecciona lo que el sistema publica. Los textos de resultado
+// describen esa evidencia; no afirman lo que un agente logra hacer. Lo que un
+// agente real logra se muestra aparte, en la prueba con IA (public/ai-section.js),
+// que no cambia el puntaje. tests/report-claims.test.js lo verifica.
 (function () {
   const es = {
     ui: {
       question: "¿Qué tan preparado está este Design System para trabajar con agentes?",
       scoreNote:
-        "El puntaje mide cuánto de lo que un agente necesitaría para descubrir, entender y usar el sistema está publicado en un formato recuperable. Se basa en lo publicado; no pone a un agente a ejecutar tareas. No mide la calidad del Design System para personas.",
+        "El puntaje mide cuánto de lo que un agente necesitaría para descubrir, entender y usar el sistema está publicado en un formato recuperable. Se basa solo en lo publicado: la prueba con un agente real no suma ni resta puntos. No mide la calidad del Design System para personas.",
       gate:
         "El acceso (D1) es muy bajo, así que el resultado general queda limitado a un máximo de 40, sin importar las demás dimensiones: si un agente no puede llegar a la información, lo demás no se puede aprovechar.",
       liveCaveat:
@@ -33,7 +34,7 @@
       therefore: "Por tanto:",
       expected: "Se esperaba encontrar:",
       chainTitle: "Lo que necesita un agente",
-      chainLead: "Cada dimensión revisa si el sistema publica lo que un agente necesitaría para una capacidad, de la más básica a la más avanzada. Se revisa lo publicado; no se pone a un agente a ejecutar tareas.",
+      chainLead: "Cada dimensión revisa si el sistema publica lo que un agente necesitaría para una capacidad, de la más básica a la más avanzada. Aquí se revisa solo lo publicado.",
       dimsTitle: "Las dimensiones, explicadas",
       aboutDim: "Sobre esta dimensión",
       inThisDs: "En este Design System",
@@ -86,7 +87,7 @@
         "Este es un resultado de demostración: se calculó con el motor real, sobre un ejemplo guardado, no sobre un sitio real.",
       limLive: "Resultado en vivo: se revisaron las páginas públicas del sitio en este momento.",
       limDocsOnly:
-        "Esta evaluación analiza lo que el Design System publica; no pone a un agente a trabajar con él. Comprobar el comportamiento real de un agente corresponde a la Fase 2.",
+        "El puntaje analiza solo lo que el Design System publica. Si llega al mínimo, aparece la prueba con un agente de IA real: es aparte, no cambia el puntaje y, como depende de la IA, dos pruebas con el mismo sistema pueden dar resultados distintos.",
       limFailed: "{n} página(s) del sitio no se pudieron abrir.",
       limLimited: "La revisión alcanzó su límite de páginas antes de recorrer todo el sitio.",
       limNotEval: "No se pudieron evaluar: {list}.",
@@ -483,7 +484,7 @@
     ui: {
       question: "How ready is this Design System to work with AI agents?",
       scoreNote:
-        "The score measures how much of what an agent would need to discover, understand and use the system is published in a retrievable format. It's based on what's published; it doesn't put an agent to work on tasks. It isn't a measure of the Design System's quality for people.",
+        "The score measures how much of what an agent would need to discover, understand and use the system is published in a retrievable format. It's based only on what's published: the test with a real agent doesn't add or subtract points. It isn't a measure of the Design System's quality for people.",
       gate:
         "Access (D1) is very low, so the overall result is capped at 40 regardless of the other dimensions: if an agent can't reach the information, nothing else can be put to use.",
       liveCaveat:
@@ -495,7 +496,7 @@
       therefore: "In short:",
       expected: "Expected to find:",
       chainTitle: "What an agent needs",
-      chainLead: "Each dimension checks whether the system publishes what an agent would need for one capability, from the most basic to the most advanced. What's published is reviewed; no agent is put to work on tasks.",
+      chainLead: "Each dimension checks whether the system publishes what an agent would need for one capability, from the most basic to the most advanced. Only what's published is reviewed here.",
       dimsTitle: "The dimensions, explained",
       aboutDim: "About this dimension",
       inThisDs: "In this Design System",
@@ -547,7 +548,7 @@
       limDemo: "This is a demo result: computed with the real engine, on a saved example, not on a real site.",
       limLive: "Live result: the site's public pages were reviewed just now.",
       limDocsOnly:
-        "This evaluation analyzes what the Design System publishes; it doesn't put an agent to work with it. Checking an agent's real behavior belongs to Phase 2.",
+        "The score analyzes only what the Design System publishes. If it reaches the minimum, the test with a real AI agent appears: it's separate, it doesn't change the score and, since it depends on AI, two tests of the same system can give different results.",
       limFailed: "{n} page(s) of the site couldn't be opened.",
       limLimited: "The review reached its page limit before covering the whole site.",
       limNotEval: "Couldn't be evaluated: {list}.",

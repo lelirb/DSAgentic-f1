@@ -54,7 +54,7 @@ export function evaluateD4(input, rules) {
     score: total,
     status: "EVALUATED",
     agent_tested: false,
-    note: "Fase 1: structural/documentary evidence only. Agent Task execution is Fase 2.",
+    note: "Fase 1: structural/documentary evidence only. The AI agent test is separate and doesn't change this score.",
     sub_criteria: sub,
     max: cfg.max,
     competing_pairs_detected: competingCount,

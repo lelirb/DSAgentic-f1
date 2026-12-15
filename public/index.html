@@ -829,7 +829,7 @@
         // informe sin que la barra alcanzara a verse. Se deja ver llena un momento.
         await sleep(900);
       }
-      sessionStorage.setItem('agentic-ds-last-result', JSON.stringify({ report: data.report, mode: data.mode, sources: data.sources || null, discovery: data.discovery || null, crawl_summary: data.crawl_summary || null, evaluated_at: new Date().toISOString() }));
+      sessionStorage.setItem('agentic-ds-last-result', JSON.stringify({ report: data.report, mode: data.mode, sources: data.sources || null, discovery: data.discovery || null, crawl_summary: data.crawl_summary || null, ai_build: data.ai_build || null, evaluated_at: new Date().toISOString() }));
       window.location.href = 'results.html';
     } catch (err) {
       closeLoader();

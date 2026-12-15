@@ -733,6 +733,7 @@
       renderPrintHead(stored) +
       renderActions() +
       verdict.top +
+      `<div id="ai-slot"></div>` +
       renderChain(report, analysis, ctx.mode === "live") +
       verdict.more +
       `<h2 class="section">${esc(T().ui.dimsTitle)}</h2>` +
@@ -741,6 +742,8 @@
       renderLimitations(report, ctx, analysis) +
       renderPrintFooter();
     wireActions(stored);
+    // Prueba con un agente real (public/ai-section.js): solo aparece si el sistema califica.
+    if (window.AgenticDSAiSection) window.AgenticDSAiSection.mount(stored, lang);
   }
 
   function setLang(l) {

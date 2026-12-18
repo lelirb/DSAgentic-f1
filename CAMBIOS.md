@@ -1,3 +1,9 @@
+# Favicon con el pulpo (2026-12-18)
+
+- El sitio tiene favicon: el pulpo en blanco sobre un cuadrado redondeado azul de la marca (#3D5AFE), pensado para leerse a 16 px.
+- Archivos nuevos en `public/`: `favicon.svg`, `favicon.ico` (16, 32 y 48 px) y `apple-touch-icon.png` (180 px). Todas las páginas los enlazan.
+- El servidor ahora entrega `.svg` y `.ico` con su tipo correcto.
+
 # Portada: bloque bajo el buscador alineado (2026-12-18)
 
 - Las demos, la nota sobre fuentes y la fila "Sin necesidad de cuenta / Evaluación gratuita / Toma ~2 min" ahora forman una sola columna que empieza donde empieza el campo del buscador y su nota "Pega la dirección…".

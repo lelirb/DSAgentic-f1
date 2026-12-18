@@ -222,13 +222,14 @@
   .btn-eval{display:inline-flex;align-items:center;gap:10px;border-radius:999px!important;padding:17px 30px!important;font-size:17px!important;font-weight:600;box-shadow:0 10px 24px rgba(61,90,254,.30);}
   /* Bajo el buscador: una sola columna alineada con el campo y su nota
      ("Pega la dirección…"), con el mismo tamaño de letra y espacios iguales.
-     El margen izquierdo = relleno de la tarjeta + ícono + espacio (30+26+18). */
-  .search-below{--field-x:78px;display:flex;flex-direction:column;gap:12px;margin:20px 0 0;padding-left:var(--field-x);max-width:calc(var(--field-x) + 62ch);}
+     El margen izquierdo = relleno de la tarjeta + ícono + espacio (30+26+18);
+     a la derecha llega hasta el relleno de la tarjeta, sin ancho máximo. */
+  .search-below{--field-x:78px;--card-r:22px;display:flex;flex-direction:column;gap:12px;margin:20px 0 0;padding:0 var(--card-r) 0 var(--field-x);}
   .search-below .demo-row,.search-below .form-note,.search-below .hero-meta{margin:0;font-size:13.5px;line-height:1.5;color:#6B7396;}
   .search-below .demo-row{gap:6px 14px;}
   .search-below .demo-row > span{margin-right:-4px;}
   .search-below .demo-link{font-size:13.5px;padding:0;}
-  .search-below .form-note{max-width:62ch;}
+  .search-below .form-note{max-width:none;}
   .search-below #result-area:empty{display:none;}
   .search-below .hero-meta{gap:6px 20px;padding-top:2px;}
   .example-dims-grid.dims-only{grid-template-columns:1fr;}
@@ -249,7 +250,7 @@
     .hero-art{height:165px;}
     .search-card .evaluate-form{flex-wrap:wrap;gap:12px;}
     .search-card .sc-icon{width:22px;height:22px;}
-    .search-below{--field-x:56px;}
+    .search-below{--field-x:56px;--card-r:18px;}
     .search-card .sc-field{flex-basis:calc(100% - 40px);}
     .search-card .evaluate-form input{font-size:17px;padding:12px 14px;}
     .btn-eval{width:100%;justify-content:center;}

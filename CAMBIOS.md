@@ -1,3 +1,9 @@
+# Portada: bloque bajo el buscador alineado (2026-12-18)
+
+- Las demos, la nota sobre fuentes y la fila "Sin necesidad de cuenta / Evaluación gratuita / Toma ~2 min" ahora forman una sola columna que empieza donde empieza el campo del buscador y su nota "Pega la dirección…".
+- Mismo tamaño y color de letra en las tres partes, y el mismo espacio entre ellas. Antes el bloque estaba centrado aparte, con otra sangría y tres tamaños de letra.
+- Solo cambia el estilo de la portada (`public/index.html`); no cambia textos ni funciones.
+
 # Prueba con un agente real también en las demos (2026-12-15)
 
 - La demo que llega al mínimo (por ejemplo «DS bien documentado», 95) ahora muestra la sección «Prueba tu DS con un agente real» bajo el puntaje.

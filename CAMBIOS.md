@@ -1,6 +1,6 @@
-# Favicon con el pulpo (2026-12-18)
+# Favicon con el pulpo azul (2026-12-18)
 
-- El sitio tiene favicon: el pulpo en blanco sobre un cuadrado redondeado azul de la marca (#3D5AFE), pensado para leerse a 16 px.
+- El sitio tiene favicon: el pulpo azul de la marca (#3D5AFE) sobre fondo transparente, con ojos blancos y pupila oscura para que se lea a 16 px en pestañas claras y oscuras. El ícono para iPhone lleva un fondo lila claro.
 - Archivos nuevos en `public/`: `favicon.svg`, `favicon.ico` (16, 32 y 48 px) y `apple-touch-icon.png` (180 px). Todas las páginas los enlazan.
 - El servidor ahora entrega `.svg` y `.ico` con su tipo correcto.
 

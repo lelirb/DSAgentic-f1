@@ -6,7 +6,7 @@
 
 # Portada: bloque bajo el buscador alineado (2026-12-18)
 
-- Las demos, la nota sobre fuentes y la fila "Sin necesidad de cuenta / Evaluación gratuita / Toma ~2 min" ahora forman una sola columna que empieza donde empieza el campo del buscador y su nota "Pega la dirección…", y que llega hasta el borde derecho de la tarjeta (el párrafo ya no se corta a media pantalla).
+- Las demos, la nota sobre fuentes y la fila "Sin necesidad de cuenta / Evaluación gratuita / Toma ~2 min" ahora forman una sola columna con el mismo borde izquierdo y derecho que la tarjeta del buscador, el título y el resto de la página (el párrafo ya no se corta a media pantalla).
 - Mismo tamaño y color de letra en las tres partes, y el mismo espacio entre ellas. Antes el bloque estaba centrado aparte, con otra sangría y tres tamaños de letra.
 - Solo cambia el estilo de la portada (`public/index.html`); no cambia textos ni funciones.
 
